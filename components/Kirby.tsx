@@ -37,17 +37,17 @@ export default function Kirby({ mood = "happy", outfit = "classic", className = 
       )}
 
       {/* Little arms */}
-      <path d="M39 79Q15 70 17 91q4 15 26 10" fill="#f59ac1" stroke="#d95e91" strokeWidth="2.5" />
-      <path d="M121 79q24-9 22 12-4 15-26 10" fill="#f59ac1" stroke="#d95e91" strokeWidth="2.5" />
+      <path className="kirby-arm kirby-arm-left" d="M39 79Q15 70 17 91q4 15 26 10" fill="#f59ac1" stroke="#d95e91" strokeWidth="2.5" />
+      <path className="kirby-arm kirby-arm-right" d="M121 79q24-9 22 12-4 15-26 10" fill="#f59ac1" stroke="#d95e91" strokeWidth="2.5" />
 
       {/* Feet, partially tucked under the body */}
-      <ellipse cx="52" cy="119" rx="25" ry="13" transform="rotate(-18 52 119)"
+      <ellipse className="kirby-foot kirby-foot-left" cx="52" cy="119" rx="25" ry="13" transform="rotate(-18 52 119)"
         fill={`url(#feet-${id})`} stroke="#bd315b" strokeWidth="2" />
-      <ellipse cx="108" cy="119" rx="25" ry="13" transform="rotate(18 108 119)"
+      <ellipse className="kirby-foot kirby-foot-right" cx="108" cy="119" rx="25" ry="13" transform="rotate(18 108 119)"
         fill={`url(#feet-${id})`} stroke="#bd315b" strokeWidth="2" />
 
       {/* Round, soft body */}
-      <circle cx="80" cy="73" r="55" fill={`url(#body-${id})`} stroke="#d95e91" strokeWidth="2.5" />
+      <circle className="kirby-body" cx="80" cy="73" r="55" fill={`url(#body-${id})`} stroke="#d95e91" strokeWidth="2.5" />
       <ellipse cx="57" cy="34" rx="22" ry="11" fill="#fff" opacity=".28" transform="rotate(-28 57 34)" />
 
       {/* Face: tall blue oval eyes, highlights, blush and tiny smile */}
