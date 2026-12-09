@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Japan Trip Planner
 
-## Getting Started
+Application privée de préparation collaborative d'un voyage au Japon.
 
-First, run the development server:
+## Fonctionnalités
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Création d'un voyage et invitations de participants.
+- Ajout d'envies, votes et commentaires.
+- Carte des lieux et géolocalisation.
+- Génération d'un programme versionné avec Gemini.
+- Assistant IA en mode validation : aucune modification n'est appliquée sans action explicite.
+- Synchronisation collaborative avec Supabase Realtime.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Next.js, React, TypeScript et Tailwind CSS.
+- Supabase Auth, Postgres, RLS et Realtime.
+- Gemini pour l'assistant et la génération de programme.
+- MapLibre et OpenStreetMap pour la carte.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Configuration locale
 
-## Learn More
+1. Installer Node.js 22 et les dépendances : `npm ci`.
+2. Créer `.env.local` avec `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `GEMINI_API_KEY` et `GEMINI_MODEL`.
+3. Appliquer les migrations de `supabase/migrations` dans l'ordre.
+4. Lancer `npm run dev`.
 
-To learn more about Next.js, take a look at the following resources:
+## Vérifications
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `npx tsc --noEmit`
+- `npm run lint`
+- `npm run build`
+- `npm run test:smoke` (nécessite un projet Supabase configuré et les connexions anonymes activées).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+GitHub Actions exécute TypeScript, ESLint et le build sur les PR et les pushes sur `main`.
 
-## Deploy on Vercel
+## Déploiement
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Déploiement prévu sur Vercel. Configurer les variables d'environnement dans Vercel et appliquer les migrations SQL dans Supabase avant d'utiliser les fonctionnalités correspondantes.

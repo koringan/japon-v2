@@ -54,6 +54,9 @@ function Carte() {
       const it = ids.length ? await sb.from("itinerary_items").select("day_id,slot,activity_id").in("day_id", ids).order("position") : { data: [] };
       setDays(d.data ?? []);
       setItems(it.data ?? []);
+    } else {
+      setDays([]);
+      setItems([]);
     }
   }, [id]);
 
@@ -66,7 +69,7 @@ function Carte() {
         await load();
         if (cancelled) return;
         ch = sb.channel(`carte-${id}`);
-        for (const table of ["activities", "locations"]) {
+        for (const table of ["activities", "locations", "itinerary_versions"]) {
           ch.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, load);
         }
         ch.subscribe();
