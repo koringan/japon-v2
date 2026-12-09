@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import { CATEGORIES, PRIORITIES, STATUSES, label } from "@/lib/activities";
-import Mochi from "@/components/Mochi";
+import Kirby from "@/components/Kirby";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import AssistantPanel from "@/components/AssistantPanel";
 import { mapsSearchUrl } from "@/lib/maps";
@@ -177,8 +177,8 @@ function Envies() {
       )}
       {activities.length === 0 && !adding && (
         <div className="flex items-center gap-4">
-          <Mochi mood="sleepy" className="float w-20 shrink-0" />
-          <p className="opacity-80">Aucune envie pour l&apos;instant. Ajoute la première, Mochi attend.</p>
+          <Kirby mood="sleepy" className="float w-20 shrink-0" />
+          <p className="opacity-80">Aucune envie pour l&apos;instant. Ajoute la première, Kirby attend.</p>
         </div>
       )}
       {activities.map((a) => {
