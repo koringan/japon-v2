@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CategoryBadge } from "@/components/CategoryBadge";
 
 type PlaceImage = {
   url: string;
@@ -11,6 +12,26 @@ type PlaceImage = {
 
 const imageCache = new Map<string, PlaceImage | null>();
 const pendingImages = new Map<string, Promise<PlaceImage | null>>();
+const STOP_WORDS = new Set(["the", "of", "and", "in", "at", "de", "du", "des", "la", "le", "les", "japan", "japon", "tokyo", "kyoto", "osaka"]);
+
+function tokens(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length > 2 && !STOP_WORDS.has(word));
+}
+
+function relevance(title: string, name: string, place?: string | null) {
+  const wanted = [...new Set(tokens([name, place ?? ""].join(" ")))];
+  const found = new Set(tokens(title));
+  if (!wanted.length) return false;
+
+  const matches = wanted.filter((word) => found.has(word)).length;
+  const required = wanted.length === 1 ? 1 : Math.max(2, Math.ceil(wanted.length * 0.5));
+  return matches >= required && matches / wanted.length >= 0.5;
+}
 
 async function findPlaceImage(name: string, place?: string | null, city?: string | null) {
   const key = [name, place, city].filter(Boolean).join("|").toLowerCase();
@@ -19,13 +40,13 @@ async function findPlaceImage(name: string, place?: string | null, city?: string
   const pending = pendingImages.get(key);
   if (pending) return pending;
 
-  const query = [place || name, city, "Japan"].filter(Boolean).join(" ");
+  const query = [place || name, name, city, "Japan"].filter(Boolean).join(" ");
   const params = new URLSearchParams({
     action: "query",
     generator: "search",
-    gsrsearch: `filetype:bitmap ${query}`,
+    gsrsearch: query,
     gsrnamespace: "6",
-    gsrlimit: "1",
+    gsrlimit: "8",
     prop: "imageinfo",
     iiprop: "url|extmetadata",
     iiurlwidth: "320",
@@ -38,6 +59,7 @@ async function findPlaceImage(name: string, place?: string | null, city?: string
       if (!response.ok) return null;
       const data = await response.json();
       const pages = Object.values(data?.query?.pages ?? []) as Array<{
+        title: string;
         imageinfo?: Array<{
           thumburl?: string;
           url?: string;
@@ -48,7 +70,17 @@ async function findPlaceImage(name: string, place?: string | null, city?: string
           };
         }>;
       }>;
-      const info = pages[0]?.imageinfo?.[0];
+
+      const candidates = pages
+        .filter((page) => /\.(jpe?g|png|webp)$/i.test(page.title))
+        .filter((page) => !/(map|logo|icon|flag|diagram|chart|symbol|coat.of.arms)/i.test(page.title))
+        .filter((page) => relevance(page.title, name, place))
+        .sort((a, b) => {
+          const score = (title: string) => tokens([name, place ?? ""].join(" ")).filter((word) => tokens(title).includes(word)).length;
+          return score(b.title) - score(a.title);
+        });
+
+      const info = candidates[0]?.imageinfo?.[0];
       const url = info?.thumburl ?? info?.url;
       if (!url || !info?.descriptionurl) return null;
 
@@ -80,10 +112,12 @@ export default function PlaceThumbnail({
   name,
   place,
   city,
+  category,
 }: {
   name: string;
   place?: string | null;
   city?: string | null;
+  category: string;
 }) {
   const [image, setImage] = useState<PlaceImage | null>(null);
   const [failed, setFailed] = useState(false);
@@ -120,8 +154,8 @@ export default function PlaceThumbnail({
             />
           </a>
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-2xl font-semibold text-[#bd647e]" aria-label="Photo indisponible">
-            旅
+          <div className="grid h-full w-full place-items-center">
+            <CategoryBadge category={category} size={54} />
           </div>
         )}
       </div>
