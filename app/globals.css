@@ -99,14 +99,14 @@ main > h1::after, .wave-title::after {
 .chip-pink { background: var(--color-sakura-100); color: #8a2b4a; }
 
 
-/* Nouvelle couche graphique : compagnon Mochi et détails d'architecture japonaise. */
-.mochi-nav-link {
+/* Nouvelle couche graphique : compagnon Kirby et détails d'architecture japonaise. */
+.kirby-nav-link {
   display: inline-flex; align-items: center; gap: .45rem; border: 1px solid #e8c5cc;
   border-radius: 999px; padding: .48rem .85rem; background: #fff8f8; color: #8a2b4a;
   font-size: .82rem; font-weight: 600; box-shadow: 0 2px 0 #f1dce0;
 }
 .mochi-nav-link:hover { transform: translateY(-1px); background: #fdeef1; box-shadow: 0 3px 0 #f1dce0; }
-.mochi-action {
+.kirby-action {
   display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
   border: 1px solid #d97896; border-radius: 999px; padding: .55rem 1rem;
   background: linear-gradient(180deg, #f8b8c8, #f2a0b6); color: #512535;
@@ -130,3 +130,12 @@ main > h1::after, .wave-title::after {
 @media (prefers-reduced-motion: reduce) {
   .mochi-nav-link:hover, .mochi-action:hover:not(:disabled), .mochi-action:active:not(:disabled) { transform: none; }
 }
+
+/* Kirby : boutons et micro-interactions */
+.kirby-nav-link { display:inline-flex; align-items:center; gap:.45rem; border:1px solid #e8c5cc; border-radius:999px; padding:.48rem .85rem; background:#fff8f8; color:#8a2b4a; font-size:.82rem; font-weight:600; box-shadow:0 2px 0 #f1dce0; }
+.kirby-nav-link:hover { transform:translateY(-1px); background:#fdeef1; box-shadow:0 3px 0 #f1dce0; }
+.kirby-action { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; border:1px solid #d97896; border-radius:999px; padding:.4rem .85rem; background:linear-gradient(180deg,#f8b8c8,#f2a0b6); color:#512535; font-weight:700; box-shadow:0 3px 0 #d97896; }
+.kirby-action:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 4px 0 #d97896; }
+.kirby-action:active:not(:disabled) { transform:translateY(2px); box-shadow:0 1px 0 #d97896; }
+.kirby-action:disabled { cursor:not-allowed; opacity:.55; }
+@media (prefers-reduced-motion: reduce) { .kirby-nav-link:hover,.kirby-action:hover:not(:disabled),.kirby-action:active:not(:disabled) { transform:none; } }
