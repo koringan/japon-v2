@@ -302,15 +302,64 @@ main > h1::after, .wave-title::after {
 }
 
 
-/* Kirby marche sur place pendant le traitement de l'assistant. */
+/* Marche de Kirby : alternance des pieds, balancement du corps et des bras. */
 .kirby-walking {
-  transform-origin: 50% 85%;
-  animation: kirby-walk .42s ease-in-out infinite alternate;
+  transform-box: view-box;
+  transform-origin: 50% 88%;
+  animation: kirby-walk-cycle .72s ease-in-out infinite;
+  will-change: transform;
 }
-@keyframes kirby-walk {
-  0% { transform: translateY(0) rotate(-7deg) scaleX(.96); }
-  100% { transform: translateY(-4px) rotate(7deg) scaleX(1.02); }
+.kirby-walking .kirby-body {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: kirby-body-bob .36s ease-in-out infinite alternate;
+}
+.kirby-walking .kirby-foot {
+  transform-box: view-box;
+  transform-origin: center center;
+}
+.kirby-walking .kirby-foot-left {
+  animation: kirby-step-left .36s ease-in-out infinite alternate;
+}
+.kirby-walking .kirby-foot-right {
+  animation: kirby-step-right .36s ease-in-out infinite alternate;
+}
+.kirby-walking .kirby-arm {
+  transform-box: view-box;
+  transform-origin: center center;
+}
+.kirby-walking .kirby-arm-left {
+  animation: kirby-arm-left .36s ease-in-out infinite alternate;
+}
+.kirby-walking .kirby-arm-right {
+  animation: kirby-arm-right .36s ease-in-out infinite alternate;
+}
+@keyframes kirby-walk-cycle {
+  0%, 100% { transform: translateX(-1px) rotate(-2deg) scaleX(.99); }
+  25% { transform: translate(1px, -1px) rotate(1.5deg) scaleX(1); }
+  50% { transform: translateX(1px) rotate(2deg) scaleX(.99); }
+  75% { transform: translate(-1px, -1px) rotate(-1.5deg) scaleX(1); }
+}
+@keyframes kirby-body-bob {
+  from { transform: translateY(0) scaleY(1); }
+  to { transform: translateY(-2px) scaleY(1.015); }
+}
+@keyframes kirby-step-left {
+  from { transform: translate(0, 0) rotate(-13deg); }
+  to { transform: translate(5px, -2px) rotate(9deg); }
+}
+@keyframes kirby-step-right {
+  from { transform: translate(0, -2px) rotate(9deg); }
+  to { transform: translate(-5px, 0) rotate(-13deg); }
+}
+@keyframes kirby-arm-left {
+  from { transform: rotate(8deg); }
+  to { transform: rotate(-9deg); }
+}
+@keyframes kirby-arm-right {
+  from { transform: rotate(-9deg); }
+  to { transform: rotate(8deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kirby-walking { animation: none; }
+  .kirby-walking, .kirby-walking * { animation: none !important; }
 }
