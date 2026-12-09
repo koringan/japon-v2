@@ -49,17 +49,17 @@ function ActivityForm(props: { tripId: string; initial?: Activity; draft?: Parti
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded border border-stone-300 p-4">
+    <form onSubmit={submit} className="japan-panel space-y-4 p-4 sm:p-6">
       <input name="name" required maxLength={120} defaultValue={src?.name} placeholder="Nom de l'activité" className={input} />
       <textarea name="description" defaultValue={src?.description ?? ""} placeholder="Description" className={input} />
-      <div className="flex gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <input name="city" defaultValue={src?.city ?? ""} placeholder="Ville" className={input} />
         <select name="category" defaultValue={src?.category ?? "culture"} className={input}>
           {CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </div>
       <input name="place" defaultValue={src?.place ?? ""} placeholder="Lieu ou adresse" className={input} />
-      <div className="flex gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <input name="duration" type="number" min={1} defaultValue={src?.duration_min ?? ""} placeholder="Durée (min)" className={input} />
         <input name="budget" type="number" min={0} step="0.01" defaultValue={src?.budget_eur ?? ""} placeholder="Budget (€/pers.)" className={input} />
       </div>
@@ -164,7 +164,7 @@ function Envies() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-6">
+    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
       <Link href={`/trip/${id}`} className="text-sm underline">Retour au voyage</Link>
       <h1 className="text-2xl font-semibold">Nos envies ({activities.length})</h1>
       <AssistantPanel tripId={id} onDraft={openDraft} onChanged={load} />
@@ -188,15 +188,15 @@ function Envies() {
         const myVote = vs.find((v) => v.participant_id === mine?.id)?.priority;
         const author = person(a.author_id);
         return (
-          <article key={a.id} className="flex h-full flex-col space-y-3 rounded-2xl border border-stone-300/80 bg-white/70 p-4 shadow-sm transition-shadow hover:shadow-md">
+          <article key={a.id} className="group flex h-full flex-col space-y-3 rounded-2xl border border-stone-300/80 bg-white/80 p-4 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-sakura-300 hover:shadow-lg sm:p-5">
             {editing === a.id ? (
               <ActivityForm tripId={id} initial={a} onError={setError} onDone={() => { setEditing(null); load(); }} />
             ) : (
               <>
-                <div className="flex items-start gap-3">
-                  <PlaceThumbnail name={a.name} place={a.place} city={a.city} />
+                <div className="flex min-w-0 items-start gap-3">
+                  <PlaceThumbnail name={a.name} place={a.place} city={a.city} category={a.category} />
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-lg">{a.name}</h2>
+                    <h2 className="break-words text-lg leading-snug">{a.name}</h2>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <span className="chip chip-pink">{label(CATEGORIES, a.category)}</span>
                       {a.city && <span className="chip">{a.city}</span>}
@@ -213,7 +213,7 @@ function Envies() {
                   <a href={mapsSearchUrl({ name: a.name, place: a.place, city: a.city })} target="_blank" rel="noopener noreferrer" className="underline">Google Maps</a>
                 </p>
                 <p className="text-sm opacity-70">Proposée par {author?.display_name ?? "?"}</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="mt-auto flex flex-wrap gap-2 border-t border-stone-200 pt-3">
                   {PRIORITIES.map(([k, l]) => (
                     <button key={k} onClick={() => vote(a.id, k)} aria-pressed={myVote === k}
                       className={`rounded-full border px-3 py-1 text-sm ${myVote === k ? "border-red-800 bg-red-800 text-white" : "border-stone-300"}`}>
@@ -238,7 +238,7 @@ function Envies() {
                     {cs.map((c) => (
                       <p key={c.id}><strong>{person(c.author_id)?.display_name ?? "?"}</strong> : {c.body}</p>
                     ))}
-                    <form onSubmit={(e) => comment(e, a.id)} className="flex gap-2">
+                    <form onSubmit={(e) => comment(e, a.id)} className="flex flex-col gap-2 sm:flex-row">
                       <input name="body" required maxLength={1000} placeholder="Ton commentaire" className={input} />
                       <button className={button}>Envoyer</button>
                     </form>
