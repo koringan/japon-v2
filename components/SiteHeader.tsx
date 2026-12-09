@@ -1,14 +1,27 @@
 import Link from "next/link";
+import Mochi from "@/components/Mochi";
+import ToriiMark from "@/components/ToriiMark";
 
 export default function SiteHeader() {
   return (
-    <header className="sticky top-0 z-20 border-b border-stone-300 bg-stone-50/85 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span aria-hidden className="grid h-8 w-8 place-items-center rounded-md bg-red-800 font-serif text-lg text-white">旅</span>
-          <span className="font-serif text-lg font-bold">Japan Trip Planner</span>
+    <header className="sticky top-0 z-20 border-b border-stone-300 bg-stone-50/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2.5 sm:px-6">
+        <Link href="/" className="group flex min-w-0 items-center gap-2.5" aria-label="Japan Trip Planner, accueil">
+          <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-sakura-100 ring-1 ring-sakura-300/70">
+            <Mochi className="w-9 transition-transform group-hover:-rotate-6" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-serif text-base font-bold leading-tight sm:text-lg">Japan Trip Planner</span>
+            <span className="hidden text-[10px] tracking-[0.16em] text-stone-500 sm:block">旅のしおり · CARNET DE VOYAGE</span>
+          </span>
         </Link>
-        <Link href="/#creer" className="text-sm underline-offset-4 hover:underline">Mes voyages</Link>
+        <div className="flex items-center gap-2">
+          <ToriiMark className="hidden h-9 w-10 sm:block" />
+          <Link href="/#creer" className="mochi-nav-link">
+            <span>Mes voyages</span>
+            <span aria-hidden className="text-base leading-none">＋</span>
+          </Link>
+        </div>
       </div>
     </header>
   );
