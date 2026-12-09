@@ -57,7 +57,7 @@ function TripPage() {
         setMe(s.user.id);
         load();
         channel = sb.channel(`trip-${id}`);
-        for (const table of ["participants", "invitations"]) {
+        for (const table of ["participants", "invitations", "activities", "locations", "itinerary_versions"]) {
           channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, load);
         }
         channel.subscribe();
