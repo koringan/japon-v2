@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import { geocodeActivity } from "@/lib/geocode";
-import Mochi from "@/components/Mochi";
+import Kirby from "@/components/Kirby";
 import { CATEGORIES, label } from "@/lib/activities";
 
 type Person = { id: string; display_name: string; color: string };
@@ -143,9 +143,9 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
   return (
     <section className="card space-y-3 border border-stone-300 p-4">
       <div className="mb-1 flex items-center gap-2">
-        <Mochi className="w-10 shrink-0" />
+        <Kirby outfit="assistant" className="w-12 shrink-0" />
         <div>
-          <p className="font-serif font-semibold">Mochi, ton compagnon de voyage</p>
+          <p className="font-serif font-semibold">Kirby, ton compagnon de voyage</p>
           <p className="text-xs text-stone-500">Des idées, des conseils et des propositions à valider ensemble.</p>
         </div>
       </div>
@@ -155,8 +155,8 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
           placeholder="Colle un lien, ou écris ce que tu veux faire (ex. « Je veux faire le village de Shirakawa-go et Universal Studios Japan »)"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
         <div className="flex flex-wrap items-center gap-3">
-          <button disabled={busy} className="mochi-action">
-            <Mochi mood={busy ? "sleepy" : "happy"} className="w-7" />
+          <button disabled={busy} className="kirby-action">
+            <Kirby mood={busy ? "sleepy" : "happy"} outfit="traveler" className="w-8" />
             {busy ? "Mochi réfléchit…" : "Envoyer"}
           </button>
           <span className="text-xs text-stone-500">Rien n'est ajouté ni modifié sans ton accord.</span>
@@ -175,7 +175,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
           {s.description && <p>{s.description}</p>}
           <div className="flex gap-4 pt-1">
             <button className="mochi-action" onClick={() => addSuggestion(i)}>
-              <Mochi className="w-7" /> Ajouter à nos envies
+              <Kirby outfit="add" className="w-8" /> Ajouter à nos envies
             </button>
             <button className="underline" onClick={() => onDraft(s, "Suggestion de l'IA : vérifie les champs avant d'ajouter.")}>Modifier avant d&apos;ajouter</button>
           </div>
