@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
-import Mochi from "@/components/Mochi";
+import Kirby from "@/components/Kirby";
 
 type Trip = {
   id: string; name: string; destination: string; start_date: string | null; end_date: string | null;
@@ -118,7 +118,7 @@ function TripPage() {
   return (
     <main className="mx-auto max-w-xl space-y-6 p-6">
       <section className="card relative overflow-hidden border border-stone-300 p-5" style={{ background: "#ffeef2" }}>
-        <Mochi className="float absolute -right-1 top-2 w-24" />
+        <Kirby outfit="traveler" className="float absolute -right-1 top-2 w-24" />
         <p className="hand text-lg text-red-800">Notre voyage</p>
         <h1 className="pr-24 text-3xl">{trip?.name}</h1>
         <div className="mt-3 flex flex-wrap gap-2">
