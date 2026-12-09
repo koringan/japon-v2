@@ -116,8 +116,8 @@ function TripPage() {
   }
 
   return (
-    <main className="mx-auto max-w-xl space-y-6 p-6">
-      <section className="card relative overflow-hidden border border-stone-300 p-5" style={{ background: "#ffeef2" }}>
+    <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+      <section className="trip-panel relative overflow-hidden p-5 sm:p-7" style={{ background: "#ffeef2" }}>
         <Kirby outfit="traveler" className="float absolute -right-1 top-2 w-24" />
         <p className="hand text-lg text-red-800">Notre voyage</p>
         <h1 className="pr-24 text-3xl">{trip?.name}</h1>
@@ -139,7 +139,7 @@ function TripPage() {
           <p className="text-sm">Arrivée : {trip?.arrival_place ?? "?"} · Départ : {trip?.departure_place ?? "?"}</p>
         )
       )}
-      <section className="space-y-1 rounded border border-stone-300 p-4 text-sm">
+      <section className="trip-card space-y-2 p-4 text-sm sm:p-5">
         <h2 className="font-medium">Préparation : {pct} %</h2>
         <div className="h-2.5 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-red-800" style={{ width: `${pct}%` }} /></div>
         <p>{stats.acts} envie(s) proposée(s){stats.cities.length > 0 && ` · ${stats.cities.join(", ")}`}</p>
