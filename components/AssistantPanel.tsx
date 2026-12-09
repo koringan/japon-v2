@@ -4,7 +4,7 @@ import Link from "next/link";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import { geocodeActivity } from "@/lib/geocode";
 import Kirby from "@/components/Kirby";
-import { CATEGORIES, label } from "@/lib/activities";
+import { CATEGORIES, PRIORITIES, label } from "@/lib/activities";
 
 type Person = { id: string; display_name: string; color: string };
 type Entry = { id: string; participant_id: string; request: { message?: string }; response: { reply?: string } };
@@ -117,7 +117,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
       const id = await insert(s, s.priority ?? "high");
       geocodeActivity(tripId, id, queryOf(s)).catch(() => false);
       setSuggestions((l) => l.filter((_, n) => n !== i));
-      setNote(`« ${s.name} » ajoutée avec la priorité « Très intéressant » : tu peux la changer dans la liste.`);
+      setNote(`« ${s.name} » ajoutée avec la priorité « ${label(PRIORITIES, s.priority ?? "high")} » : tu peux la changer dans la liste.`);
       onChanged();
     } catch (err) {
       setError(friendlyError((err as Error).message));
