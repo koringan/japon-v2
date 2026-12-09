@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
-import Mochi from "@/components/Mochi";
+import Kirby from "@/components/Kirby";
 import Waves from "@/components/Waves";
 
 // [position %, délai s, taille px, durée s]
@@ -86,7 +86,7 @@ export default function Home() {
             <p className="mt-4 text-sm text-stone-500">Gratuit, sans compte : les proches rejoignent avec un simple lien.</p>
           </div>
           <aside aria-label="Exemple de journée" className="card rise rise-2 relative border border-stone-300 p-6">
-            <Mochi className="float absolute -top-14 right-4 w-24" />
+            <Kirby outfit="traveler" className="float absolute -top-14 right-4 w-24" />
             <p className="text-xs font-medium tracking-[0.18em] text-stone-500">EXEMPLE · JOUR 2 · KYOTO</p>
             <ul className="mt-4 divide-y divide-stone-300 text-sm">
               {[["Matin", "Fushimi Inari", "2 h"], ["Midi", "Déjeuner au marché de Nishiki", "1 h"], ["Après-midi", "Quartier de Gion", "3 h"], ["Soirée", "Dîner à Pontocho", "2 h"]].map(([slot, what, d]) => (
