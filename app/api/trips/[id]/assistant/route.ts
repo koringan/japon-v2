@@ -2,7 +2,7 @@ import { getAi } from "@/lib/ai";
 import { respond, tripContext, quota, logAi, sha, str, int, HttpError } from "@/lib/server/context";
 import { sanitizeDays, summarize, tripDates, SLOTS, type RawDay } from "@/lib/server/program";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const SYSTEM = `Tu es l'assistant d'un groupe qui prépare un voyage. Tu reçois en JSON : le voyage (dates), les participants, les activités avec leurs votes
 (essential = indispensable, high = très intéressant, optional = facultatif, no = pas pour moi), le programme actuel (peut être vide), les derniers échanges et le message de l'auteur.
