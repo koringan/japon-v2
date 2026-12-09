@@ -300,3 +300,17 @@ main > h1::after, .wave-title::after {
     animation-iteration-count: 1 !important; transition-duration: .01ms !important;
   }
 }
+
+
+/* Kirby marche sur place pendant le traitement de l'assistant. */
+.kirby-walking {
+  transform-origin: 50% 85%;
+  animation: kirby-walk .42s ease-in-out infinite alternate;
+}
+@keyframes kirby-walk {
+  0% { transform: translateY(0) rotate(-7deg) scaleX(.96); }
+  100% { transform: translateY(-4px) rotate(7deg) scaleX(1.02); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kirby-walking { animation: none; }
+}

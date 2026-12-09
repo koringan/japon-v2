@@ -101,7 +101,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
         const ideas: Sug[] = out.suggestions ?? [];
         setSuggestions([...toAdd, ...ideas]);
         setProposal(out.proposal ?? null);
-        await load();
+        void load();
       }
       setText("");
     } catch (err) {
@@ -156,7 +156,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
         <div className="flex flex-wrap items-center gap-3">
           <button disabled={busy} className="kirby-action">
-            <Kirby mood={busy ? "sleepy" : "happy"} outfit="traveler" className="w-8" />
+            <Kirby mood="happy" outfit="traveler" className={busy ? "w-8 kirby-walking" : "w-8"} />
             {busy ? "Kirby réfléchit…" : "Envoyer"}
           </button>
           <span className="text-xs text-stone-500">Rien n'est ajouté ni modifié sans ton accord.</span>

@@ -17,6 +17,16 @@ Réponds uniquement en JSON : {"reply": string, "to_add": [{"name","description"
 Créneaux : ${SLOTS.join(", ")}.`;
 
 const CATS = ["culture", "gastronomie", "shopping", "nature", "loisirs", "musees", "monuments", "insolite", "nocturne", "excursions"];
+const FAST_ADD_SYSTEM = `Tu aides un groupe à préparer un voyage au Japon. L'utilisateur exprime une envie précise d'activité ou de lieu.
+Identifie uniquement les lieux explicitement demandés. Réponds en français et uniquement en JSON :
+{"reply": string, "to_add": [{"name": "nom officiel", "description": "description courte", "city": "ville", "place": "quartier ou adresse si certain, sinon null", "category": "culture|gastronomie|shopping|nature|loisirs|musees|monuments|insolite|nocturne|excursions", "duration_min": number|null, "budget_eur": number|null, "priority": "high"}]}
+Un élément par lieu, maximum 5. N'invente jamais les prix, durées ou adresses : null si tu ne sais pas. Si le lieu est incertain, n'ajoute rien et explique pourquoi dans reply. Ne propose pas d'idées supplémentaires.`;
+
+function isSimpleWish(message: string) {
+  if (message.length > 220 || message.includes("?") || /\b(programme|itin[eé]raire|planning|modifie|change|d[eé]place|sugg[eè]re|conseille|propose|pourquoi|comment|compare)\b/i.test(message)) return false;
+  return /^(?:(?:je veux|j'aimerais|je voudrais|ajoute|ajouter|on veut|nous voulons|j'ai envie de|on aimerait)\s+)?(?:visiter|voir|faire|d[eé]couvrir|aller [aà]|manger [aà]|go[uû]ter|assister [aà]|essayer|d[eé]guster)\b/i.test(message.trim());
+}
+
 type Sug = { name?: string; description?: string; city?: string; place?: string; category?: string; duration_min?: number; budget_eur?: number };
 type Out = { reply?: string; to_add?: (Sug & { priority?: string })[]; suggestions?: Sug[]; proposal?: { summary?: string; days?: RawDay[] } | null };
 type Row = { day_id: string; slot: string; activity_id: string | null; title: string; duration_min: number | null; notes: string | null };
@@ -28,7 +38,34 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const body = await req.json().catch(() => ({}));
     const message = typeof body.message === "string" ? body.message.trim().slice(0, 1000) : "";
     if (!message) throw new HttpError(400, "Message vide.");
+
     await quota(sb, id, "assistant", 60);
+
+    // Chemin court : une envie explicite ne nécessite ni historique, ni votes, ni programme.
+    if (isSimpleWish(message)) {
+      const [out, existingResult] = await Promise.all([
+        getAi().generateJson<Out>(FAST_ADD_SYSTEM, JSON.stringify({ message })),
+        sb.from("activities").select("name").eq("trip_id", id),
+      ]);
+      if (existingResult.error) throw new HttpError(500, "Lecture des envies impossible.");
+      const cleanFast = (s: Sug & { priority?: string }) => ({
+        name: str(s?.name, 120), description: str(s?.description, 600), city: str(s?.city, 80), place: str(s?.place, 200),
+        category: s?.category && CATS.includes(s.category) ? s.category : null, duration_min: int(s?.duration_min),
+        budget_eur: typeof s?.budget_eur === "number" && s.budget_eur >= 0 && s.budget_eur < 100000 ? s.budget_eur : null,
+        priority: s?.priority && ["essential", "high", "optional"].includes(s.priority) ? s.priority : "high",
+      });
+      const existing = new Set((existingResult.data ?? []).map((x) => String(x.name).trim().toLowerCase()));
+      const wanted = (Array.isArray(out.to_add) ? out.to_add : []).slice(0, 5).map(cleanFast).filter((s) => s.name);
+      const skipped = wanted.filter((s) => existing.has(s.name!.toLowerCase())).map((s) => s.name!);
+      const to_add = wanted.filter((s) => !existing.has(s.name!.toLowerCase()));
+      const reply = str(out.reply, 3000) ?? "J'ai identifié cette envie. Vérifie les détails avant de l'ajouter.";
+      await logAi(sb, {
+        trip_id: id, participant_id: me, kind: "assistant", input_hash: sha(message),
+        request: { message }, response: { reply, fast_wish_path: true },
+      });
+      return { reply, proposal: null, suggestions: [], to_add, skipped, has_program: false };
+    }
+
 
     const [t, p, a, v, ver, h, loc] = await Promise.all([
       sb.from("trips").select("*").eq("id", id).single(),
