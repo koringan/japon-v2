@@ -1,7 +1,8 @@
 import { getAi } from "@/lib/ai";
 import { respond, tripContext, quota, logAi, sha, str, int, HttpError } from "@/lib/server/context";
 
-export const maxDuration = 60;
+// L'appel Gemini peut être plus long sur un programme complet ; le timeout fournisseur est de 90 s.
+export const maxDuration = 120;
 
 const SLOTS = ["matin", "midi", "apres_midi", "soir"];
 const SYSTEM = `Tu es un organisateur de voyage. Tu reçois en JSON un voyage, des contraintes libres, des participants et des activités avec leurs votes

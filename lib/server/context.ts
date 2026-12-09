@@ -53,7 +53,10 @@ export async function respond(fn: () => Promise<unknown>) {
     return Response.json(await fn());
   } catch (e) {
     if (e instanceof HttpError) return Response.json({ error: e.message }, { status: e.status });
-    if (e instanceof AiError) return Response.json({ error: e.message }, { status: e.code === "quota" ? 429 : 502 });
+    if (e instanceof AiError) {
+      const status = e.code === "quota" ? 429 : e.code === "timeout" ? 504 : e.code === "config" ? 503 : 502;
+      return Response.json({ error: e.message }, { status });
+    }
     console.error(e);
     return Response.json({ error: "Erreur serveur." }, { status: 500 });
   }
