@@ -10,14 +10,14 @@ export default function TripNav() {
   const path = usePathname();
   return (
     <nav aria-label="Navigation du voyage"
-      className="fixed inset-x-3 bottom-3 z-10 flex rounded-full border-2 border-[#eadfc8] bg-[#fffdf8]/95 p-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-[0_3px_0_#eadfc8] backdrop-blur sm:static sm:mx-auto sm:mt-4 sm:max-w-md sm:pb-1">
+      className="trip-nav fixed inset-x-3 bottom-3 z-30 flex rounded-full border border-[#eadfc8] bg-[#fffdf8]/95 p-1 shadow-[0_5px_18px_rgba(74,66,55,.14)] backdrop-blur-md sm:static sm:mx-auto sm:mt-5 sm:max-w-xl sm:rounded-2xl sm:border-2 sm:shadow-[0_3px_0_#eadfc8]">
       {TABS.map(([suffix, name, Icon]) => {
         const href = `/trip/${id}${suffix}`;
         const on = path === href;
         return (
           <Link key={name} href={href} aria-current={on ? "page" : undefined}
-            className={`flex flex-1 flex-col items-center gap-0.5 rounded-full py-2 text-xs ${on ? "bg-sakura-100 font-semibold text-red-800 shadow-inner" : "text-stone-500 hover:bg-stone-100"}`}>
-            <Icon size={18} />
+            className="trip-nav-link">
+            <Icon size={19} strokeWidth={on ? 2.4 : 1.8} />
             {name}
           </Link>
         );
