@@ -132,20 +132,20 @@ export default function Home() {
             <div className="space-y-2">
               <h3 className="text-lg">Mes voyages</h3>
               {trips.map((t) => (
-                <Link key={t.id} href={`/trip/${t.id}`} className="lift block rounded border border-stone-300 p-4">
+                <Link key={t.id} href={`/trip/${t.id}`} className="trip-card lift block p-4">
                   <span className="font-medium">{t.name}</span>
                   {t.start_date && <span className="ml-2 text-sm text-stone-500">{t.start_date} au {t.end_date ?? "?"}</span>}
                 </Link>
               ))}
             </div>
           )}
-          <form onSubmit={create} className="card space-y-3 border border-stone-300 p-6">
+          <form onSubmit={create} className="trip-panel space-y-3 p-5 sm:p-6">
             <h3 className="text-lg">Créer un voyage</h3>
             <input name="name" required placeholder="Nom du voyage" aria-label="Nom du voyage" className={input} />
             <input name="destination" defaultValue="Japon" placeholder="Destination" aria-label="Destination" className={input} />
-            <div className="flex gap-3">
-              <label className="flex-1 text-sm text-stone-500">Départ<input name="start" type="date" required className={input} /></label>
-              <label className="flex-1 text-sm text-stone-500">Retour<input name="end" type="date" required className={input} /></label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="min-w-0 text-sm text-stone-500">Départ<input name="start" type="date" required className={input} /></label>
+              <label className="min-w-0 text-sm text-stone-500">Retour<input name="end" type="date" required className={input} /></label>
             </div>
             <input name="arrival" maxLength={120} placeholder="Arrivée (ex. Tokyo Narita)" aria-label="Point d'arrivée" className={input} />
             <input name="departure" maxLength={120} placeholder="Départ (ex. Osaka Kansai)" aria-label="Point de départ" className={input} />
