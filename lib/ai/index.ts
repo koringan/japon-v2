@@ -15,15 +15,12 @@ export function getAi(): AiProvider {
 
   return {
     async generateJson<T>(system: string, prompt: string): Promise<T> {
-      // Gemini 2.5 active le raisonnement approfondi par défaut (jusqu'à 8 192 tokens).
-      // Un budget modéré suffit pour organiser un itinéraire et réduit sensiblement la latence.
-      const generationConfig: Record<string, unknown> = {
+      // Paramètres volontairement compatibles entre générations Gemini.
+      // Certains anciens noms de modèles sont désormais routés automatiquement vers de nouveaux modèles.
+      const generationConfig = {
         responseMimeType: "application/json",
         temperature: 0.4,
       };
-      if (/^gemini-2\.5-/i.test(model)) {
-        generationConfig.thinkingConfig = { thinkingBudget: 1024 };
-      }
 
       let res: Response;
       try {
