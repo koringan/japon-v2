@@ -21,7 +21,7 @@ export function getAi(): AiProvider {
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: { responseMimeType: "application/json", temperature: 0.4 },
         }),
-        signal: AbortSignal.timeout(55_000),
+        signal: AbortSignal.timeout(100_000),
       });
       if (res.status === 429) throw new AiError("quota", "Quota gratuit Gemini atteint, réessaie plus tard.");
       if (!res.ok) throw new AiError("invalid", `Erreur Gemini (${res.status}). Vérifie GEMINI_MODEL et la clé.`);
