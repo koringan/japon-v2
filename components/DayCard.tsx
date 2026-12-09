@@ -1,5 +1,5 @@
 import { MapPin, Footprints, Train, Sunrise, Sun, Sunset, Moon, type LucideIcon } from "lucide-react";
-import { CategoryBadge, catStyle } from "@/components/CategoryBadge";
+import { catStyle } from "@/components/CategoryBadge";
 import PlaceThumbnail from "@/components/PlaceThumbnail";
 import { STATUSES, label } from "@/lib/activities";
 import { mapsSearchUrl, mapsTransitUrl, placeQuery, type Place } from "@/lib/maps";
