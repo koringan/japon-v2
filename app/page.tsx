@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
+import { supabase, ensureSession, friendlyError, input } from "@/lib/supabase";
 import Kirby from "@/components/Kirby";
 import Waves from "@/components/Waves";
 
