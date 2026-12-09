@@ -54,7 +54,7 @@ function Carte() {
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
   const infoRef = useRef<any>(null);
-  const directionsRef = useRef<any>(null);
+  const directionsRef = useRef<any[]>([]);
   const geocoderRef = useRef<any>(null);
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState("");
@@ -131,7 +131,7 @@ function Carte() {
       });
       mapRef.current = map;
       infoRef.current = new google.maps.InfoWindow();
-      directionsRef.current = new google.maps.DirectionsRenderer({ map, suppressMarkers: true, preserveViewport: false, polylineOptions: { strokeColor: "#B91C1C", strokeWeight: 5, strokeOpacity: 0.85 } });
+      directionsRef.current = [];
       geocoderRef.current = new google.maps.Geocoder();
       setMapReady(true);
     }).catch((e) => { if (!cancelled) setMapError(e.message); });
@@ -191,38 +191,54 @@ function Carte() {
   useEffect(() => {
     const google = window.google;
     const map = mapRef.current;
-    const renderer = directionsRef.current;
-    if (!mapReady || !google || !map || !renderer) return;
-    if (!day) { renderer.set("directions", null); return; }
+    if (!mapReady || !google || !map) return;
+    directionsRef.current.forEach((renderer) => renderer.setMap(null));
+    directionsRef.current = [];
+    if (!day) { setProgress(""); return; }
     const ordered = items.filter((i) => i.day_id === day && i.activity_id)
       .sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot))
       .map((i) => acts.find((a) => a.id === i.activity_id))
       .filter((a): a is Activity => !!a)
       .map((a) => ({ activity: a, loc: locOf(a.id) }))
       .filter((x): x is { activity: Activity; loc: Loc } => !!x.loc);
-    if (ordered.length < 2) { renderer.set("directions", null); setProgress("Il faut au moins deux étapes géolocalisées pour tracer un itinéraire."); return; }
-    if (ordered.length > 25) { renderer.set("directions", null); setProgress("Google Maps limite le calcul à 25 étapes par itinéraire. Affichez les journées en plusieurs segments."); return; }
-    setProgress("Calcul de l'itinéraire…");
+    if (ordered.length < 2) { setProgress("Il faut au moins deux étapes géolocalisées pour tracer un itinéraire."); return; }
+
+    setProgress("Calcul des trajets entre les étapes…");
     const service = new google.maps.DirectionsService();
-    service.route({
-      origin: { lat: Number(ordered[0].loc.lat), lng: Number(ordered[0].loc.lon) },
-      destination: { lat: Number(ordered[ordered.length - 1].loc.lat), lng: Number(ordered[ordered.length - 1].loc.lon) },
-      waypoints: ordered.slice(1, -1).map((x) => ({ location: { lat: Number(x.loc.lat), lng: Number(x.loc.lon) }, stopover: true })),
-      optimizeWaypoints: false,
-      travelMode: google.maps.TravelMode[travelMode],
-      ...(travelMode === "TRANSIT" ? { transitOptions: { departureTime: new Date() } } : {}),
-    }, (result: any, status: string) => {
-      if (status === "OK" && result) {
-        renderer.setDirections(result);
-        const legs = result.routes?.[0]?.legs ?? [];
-        const totalMinutes = Math.round(legs.reduce((sum: number, leg: any) => sum + (leg.duration?.value ?? 0), 0) / 60);
-        const totalKm = legs.reduce((sum: number, leg: any) => sum + (leg.distance?.value ?? 0), 0) / 1000;
-        setProgress(`Itinéraire calculé · ${totalKm.toFixed(1)} km · environ ${totalMinutes} min`);
-      } else {
-        renderer.set("directions", null);
-        setProgress(status === "ZERO_RESULTS" ? "Aucun itinéraire trouvé pour ce mode de transport. Essayez la marche ou les transports." : `Google Maps n'a pas pu calculer ce trajet (${status}).`);
-      }
+    let cancelled = false, completed = 0, totalSeconds = 0, totalMeters = 0, failures = 0;
+    const segments = ordered.slice(0, -1).map((from, index) => ({ from, to: ordered[index + 1] }));
+    // Google Directions ne gère pas les waypoints en mode transports en commun : calcul par segment.
+    segments.forEach(({ from, to }) => {
+      service.route({
+        origin: { lat: Number(from.loc.lat), lng: Number(from.loc.lon) },
+        destination: { lat: Number(to.loc.lat), lng: Number(to.loc.lon) },
+        travelMode: google.maps.TravelMode[travelMode],
+        ...(travelMode === "TRANSIT" ? { transitOptions: { departureTime: new Date() } } : {}),
+      }, (result: any, status: string) => {
+        if (cancelled) return;
+        completed += 1;
+        if (status === "OK" && result) {
+          const renderer = new google.maps.DirectionsRenderer({
+            map, directions: result, suppressMarkers: true, preserveViewport: true,
+            polylineOptions: { strokeColor: "#B91C1C", strokeWeight: 5, strokeOpacity: 0.82 },
+          });
+          directionsRef.current.push(renderer);
+          const leg = result.routes?.[0]?.legs?.[0];
+          totalSeconds += leg?.duration?.value ?? 0;
+          totalMeters += leg?.distance?.value ?? 0;
+        } else failures += 1;
+        if (completed === segments.length) {
+          const summary = `${(totalMeters / 1000).toFixed(1)} km · environ ${Math.round(totalSeconds / 60)} min`;
+          setProgress(failures ? `${summary} · ${failures} segment(s) sans itinéraire, change de mode ou vérifie les lieux.` : `Parcours complet · ${summary}`);
+          if (directionsRef.current.length) {
+            const bounds = new google.maps.LatLngBounds();
+            directionsRef.current.forEach((renderer) => renderer.getDirections()?.routes?.[0]?.overview_path?.forEach((point: any) => bounds.extend(point)));
+            if (!bounds.isEmpty()) map.fitBounds(bounds, 60);
+          }
+        }
+      });
     });
+    return () => { cancelled = true; };
   }, [mapReady, day, travelMode, items, acts, locs, locOf]);
 
   async function geocode() {
