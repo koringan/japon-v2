@@ -113,11 +113,13 @@ export default function PlaceThumbnail({
   place,
   city,
   category,
+  compact = false,
 }: {
   name: string;
   place?: string | null;
   city?: string | null;
   category: string;
+  compact?: boolean;
 }) {
   const [image, setImage] = useState<PlaceImage | null>(null);
   const [failed, setFailed] = useState(false);
@@ -134,9 +136,11 @@ export default function PlaceThumbnail({
     };
   }, [name, place, city]);
 
+  const imageSize = compact ? "h-16 w-20" : "h-[76px] w-[76px]";
+
   return (
-    <div className="w-[76px] shrink-0">
-      <div className="relative h-[76px] w-[76px] overflow-hidden rounded-xl border border-stone-200 bg-[#f8e9e9]">
+    <div className={`${compact ? "w-20" : "w-[76px]"} shrink-0`}>
+      <div className={`relative ${imageSize} overflow-hidden rounded-xl border border-stone-200 bg-[#f8e9e9]`}>
         {image && !failed ? (
           <a
             href={image.page}
@@ -150,16 +154,16 @@ export default function PlaceThumbnail({
               alt={`Photo de ${name}`}
               loading="lazy"
               onError={() => setFailed(true)}
-              className="h-[76px] w-[76px] object-cover"
+              className={`${imageSize} object-cover`}
             />
           </a>
         ) : (
           <div className="grid h-full w-full place-items-center">
-            <CategoryBadge category={category} size={54} />
+            <CategoryBadge category={category} size={compact ? 40 : 54} />
           </div>
         )}
       </div>
-      {image && !failed && (
+      {image && !failed && !compact && (
         <a
           href={image.page}
           target="_blank"
