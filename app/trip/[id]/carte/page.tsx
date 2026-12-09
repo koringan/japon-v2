@@ -202,9 +202,9 @@ function Carte() {
   ];
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4 p-6">
+    <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
       <Link href={`/trip/${id}`} className="text-sm underline">Retour au voyage</Link>
-      <h1 className="text-2xl font-semibold">Carte</h1>
+      <h1 className="trip-page-title">Carte</h1>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {filters.map(([k, name, opts]) => (
           <select key={k} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={input} aria-label={name}>
@@ -225,7 +225,7 @@ function Carte() {
         {missing.length > 0 && <button className={button} onClick={geocode}>Géolocaliser {missing.length} envie(s)</button>}
         <span className="text-sm">{progress}</span>
       </div>
-      <div ref={mapDiv} className="h-[60vh] w-full rounded border border-stone-300" />
+      <div ref={mapDiv} className="h-[55vh] min-h-[360px] w-full overflow-hidden rounded-2xl border border-stone-300 shadow-sm sm:h-[65vh]" />
       <p className="text-xs opacity-70">
         Les repères ont la couleur de leur auteur ; glisse un repère pour corriger sa position. La ligne d&apos;un jour relie les étapes dans l&apos;ordre,
         en ligne droite : ce n&apos;est pas un itinéraire. Données © OpenStreetMap contributors.
