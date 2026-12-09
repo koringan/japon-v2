@@ -157,7 +157,7 @@ function Envies() {
     setImportNote(note);
   }
   async function remove(a: Activity) {
-    if (!confirm(`Supprimer « ${a.name} » ? Les votes et commentaires associés seront supprimés.`)) return;
+    if (!confirm(`Supprimer définitivement « ${a.name} » pour tous les participants ? Les votes et commentaires associés seront également supprimés.`)) return;
     const { error } = await supabase().from("activities").delete().eq("id", a.id);
     if (error) setError(friendlyError(error.message));
     else load();
@@ -247,7 +247,7 @@ function Envies() {
                 {(a.author_id === mine?.id || isOwner) && (
                   <div className="flex gap-3 text-sm">
                     <button className="underline" onClick={() => setEditing(a.id)}>Modifier</button>
-                    <button className="underline" onClick={() => remove(a)}>Supprimer</button>
+                    <button className="underline text-red-700" onClick={() => remove(a)}>Supprimer pour tout le monde</button>
                   </div>
                 )}
               </>
