@@ -1,0 +1,268 @@
+"use client";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
+import { CATEGORIES, PRIORITIES, STATUSES, label } from "@/lib/activities";
+import Mochi from "@/components/Mochi";
+import { CategoryBadge } from "@/components/CategoryBadge";
+import AssistantPanel from "@/components/AssistantPanel";
+import { mapsSearchUrl } from "@/lib/maps";
+
+type Person = { id: string; user_id: string; display_name: string; color: string; role: string };
+type Activity = {
+  id: string; author_id: string; name: string; description: string | null; city: string | null; place: string | null;
+  category: string; duration_min: number | null; budget_eur: number | null; url: string | null; status: string;
+};
+type Vote = { activity_id: string; participant_id: string; priority: string };
+type Comment = { id: string; activity_id: string; author_id: string; body: string; created_at: string };
+
+function ActivityForm(props: { tripId: string; initial?: Activity; draft?: Partial<Activity>; onDone: () => void; onError: (m: string) => void }) {
+  const { tripId, initial, draft, onDone, onError } = props;
+  const src = initial ?? draft;
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    const num = (k: string) => (f.get(k) ? Number(f.get(k)) : null);
+    const v = {
+      name: f.get("name"), description: f.get("description") || null, city: f.get("city") || null,
+      place: f.get("place") || null, category: f.get("category"), duration_min: num("duration"),
+      budget_eur: num("budget"), url: f.get("url") || null,
+    };
+    setBusy(true);
+    const sb = supabase();
+    const { error } = initial
+      ? await sb.from("activities").update({ ...v, status: f.get("status") }).eq("id", initial.id)
+      : await sb.rpc("add_activity", {
+          p_trip_id: tripId, p_name: v.name, p_description: v.description, p_city: v.city, p_place: v.place,
+          p_category: v.category, p_duration_min: v.duration_min, p_budget_eur: v.budget_eur, p_url: v.url,
+          p_priority: f.get("priority"),
+        });
+    setBusy(false);
+    if (error) return onError(friendlyError(error.message));
+    form.reset();
+    onDone();
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3 rounded border border-stone-300 p-4">
+      <input name="name" required maxLength={120} defaultValue={src?.name} placeholder="Nom de l'activité" className={input} />
+      <textarea name="description" defaultValue={src?.description ?? ""} placeholder="Description" className={input} />
+      <div className="flex gap-3">
+        <input name="city" defaultValue={src?.city ?? ""} placeholder="Ville" className={input} />
+        <select name="category" defaultValue={src?.category ?? "culture"} className={input}>
+          {CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      </div>
+      <input name="place" defaultValue={src?.place ?? ""} placeholder="Lieu ou adresse" className={input} />
+      <div className="flex gap-3">
+        <input name="duration" type="number" min={1} defaultValue={src?.duration_min ?? ""} placeholder="Durée (min)" className={input} />
+        <input name="budget" type="number" min={0} step="0.01" defaultValue={src?.budget_eur ?? ""} placeholder="Budget (€/pers.)" className={input} />
+      </div>
+      <input name="url" type="url" defaultValue={src?.url ?? ""} placeholder="Lien internet (https://...)" className={input} />
+      {initial ? (
+        <select name="status" defaultValue={initial.status} className={input}>
+          {STATUSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      ) : (
+        <select name="priority" defaultValue="high" className={input} aria-label="Ma priorité">
+          {PRIORITIES.map(([k, l]) => <option key={k} value={k}>Ma priorité : {l}</option>)}
+        </select>
+      )}
+      <button disabled={busy} className={button}>{initial ? "Enregistrer" : "Ajouter l'envie"}</button>
+    </form>
+  );
+}
+
+function Envies() {
+  const { id } = useParams<{ id: string }>();
+  const [people, setPeople] = useState<Person[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [votes, setVotes] = useState<Vote[]>([]);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [me, setMe] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Partial<Activity> | null>(null);
+  const [draftKey, setDraftKey] = useState(0);
+  const [importNote, setImportNote] = useState("");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    const sb = supabase();
+    const [p, a, v, c] = await Promise.all([
+      sb.from("participants").select("*").eq("trip_id", id).order("joined_at"),
+      sb.from("activities").select("*").eq("trip_id", id).order("created_at", { ascending: false }),
+      sb.from("votes").select("activity_id,participant_id,priority").eq("trip_id", id),
+      sb.from("comments").select("*").eq("trip_id", id).order("created_at"),
+    ]);
+    const err = p.error ?? a.error ?? v.error ?? c.error;
+    if (err) setError(friendlyError(err.message));
+    setPeople(p.data ?? []);
+    setActivities(a.data ?? []);
+    setVotes(v.data ?? []);
+    setComments(c.data ?? []);
+  }, [id]);
+
+  useEffect(() => {
+    const sb = supabase();
+    let channel: RealtimeChannel | undefined;
+    ensureSession()
+      .then((s) => {
+        setMe(s.user.id);
+        load();
+        channel = sb.channel(`envies-${id}`);
+        for (const table of ["activities", "votes", "comments"]) {
+          channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, load);
+        }
+        channel.subscribe();
+      })
+      .catch((e) => setError(friendlyError(e.message)));
+    return () => {
+      if (channel) sb.removeChannel(channel);
+    };
+  }, [id, load]);
+
+  const mine = people.find((p) => p.user_id === me);
+  const isOwner = mine?.role === "owner";
+  const person = (pid: string) => people.find((p) => p.id === pid);
+
+  async function vote(activityId: string, priority: string) {
+    if (!mine) return;
+    const { error } = await supabase().from("votes").upsert(
+      { trip_id: id, activity_id: activityId, participant_id: mine.id, priority },
+      { onConflict: "activity_id,participant_id" },
+    );
+    if (error) setError(friendlyError(error.message));
+    else load();
+  }
+  async function comment(e: React.FormEvent<HTMLFormElement>, activityId: string) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const body = String(new FormData(form).get("body") ?? "").trim();
+    if (!body || !mine) return;
+    const { error } = await supabase().from("comments").insert({ trip_id: id, activity_id: activityId, author_id: mine.id, body });
+    if (error) return setError(friendlyError(error.message));
+    form.reset();
+    load();
+  }
+  function openDraft(d: Record<string, unknown>, note: string) {
+    setDraft(d as Partial<Activity>);
+    setDraftKey((k) => k + 1);
+    setAdding(true);
+    setImportNote(note);
+  }
+  async function remove(a: Activity) {
+    if (!confirm(`Supprimer « ${a.name} » ? Les votes et commentaires associés seront supprimés.`)) return;
+    const { error } = await supabase().from("activities").delete().eq("id", a.id);
+    if (error) setError(friendlyError(error.message));
+    else load();
+  }
+
+  return (
+    <main className="mx-auto max-w-2xl space-y-6 p-6">
+      <Link href={`/trip/${id}`} className="text-sm underline">Retour au voyage</Link>
+      <h1 className="text-2xl font-semibold">Nos envies ({activities.length})</h1>
+      <AssistantPanel tripId={id} onDraft={openDraft} onChanged={load} />
+      {importNote && <p className="text-sm">{importNote}</p>}
+      {adding ? (
+        <ActivityForm key={draftKey} tripId={id} draft={draft ?? undefined} onError={setError}
+          onDone={() => { setAdding(false); setDraft(null); setImportNote(""); load(); }} />
+      ) : (
+        <button className={button} onClick={() => setAdding(true)}>Ajouter une envie</button>
+      )}
+      {activities.length === 0 && !adding && (
+        <div className="flex items-center gap-4">
+          <Mochi mood="sleepy" className="float w-20 shrink-0" />
+          <p className="opacity-80">Aucune envie pour l&apos;instant. Ajoute la première, Mochi attend.</p>
+        </div>
+      )}
+      {activities.map((a) => {
+        const vs = votes.filter((v) => v.activity_id === a.id);
+        const cs = comments.filter((c) => c.activity_id === a.id);
+        const myVote = vs.find((v) => v.participant_id === mine?.id)?.priority;
+        const author = person(a.author_id);
+        return (
+          <article key={a.id} className="space-y-2 rounded border border-stone-300 p-4">
+            {editing === a.id ? (
+              <ActivityForm tripId={id} initial={a} onError={setError} onDone={() => { setEditing(null); load(); }} />
+            ) : (
+              <>
+                <div className="flex items-start gap-3">
+                  <CategoryBadge category={a.category} size={44} />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-lg">{a.name}</h2>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <span className="chip chip-pink">{label(CATEGORIES, a.category)}</span>
+                      {a.city && <span className="chip">{a.city}</span>}
+                      {a.duration_min && <span className="chip">{a.duration_min} min</span>}
+                      {a.budget_eur != null && <span className="chip">{a.budget_eur === 0 ? "Gratuit" : `${a.budget_eur} €/pers.`}</span>}
+                    </div>
+                  </div>
+                  {a.status !== "proposed" && <span className="stamp">{label(STATUSES, a.status)}</span>}
+                </div>
+                {a.place && <p className="text-sm">{a.place}</p>}
+                {a.description && <p className="text-sm">{a.description}</p>}
+                <p className="flex gap-4 text-sm">
+                  {a.url && /^https?:\/\//.test(a.url) && <a href={a.url} target="_blank" rel="noreferrer" className="underline">Lien</a>}
+                  <a href={mapsSearchUrl({ name: a.name, place: a.place, city: a.city })} target="_blank" rel="noopener noreferrer" className="underline">Google Maps</a>
+                </p>
+                <p className="text-sm opacity-70">Proposée par {author?.display_name ?? "?"}</p>
+                <div className="flex flex-wrap gap-2">
+                  {PRIORITIES.map(([k, l]) => (
+                    <button key={k} onClick={() => vote(a.id, k)} aria-pressed={myVote === k}
+                      className={`rounded-full border px-3 py-1 text-sm ${myVote === k ? "border-red-800 bg-red-800 text-white" : "border-stone-300"}`}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-x-4 text-sm">
+                  {vs.map((v) => {
+                    const p = person(v.participant_id);
+                    return (
+                      <span key={v.participant_id} className="flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full" style={{ background: p?.color }} />
+                        {p?.display_name} : {label(PRIORITIES, v.priority)}
+                      </span>
+                    );
+                  })}
+                </div>
+                <details>
+                  <summary className="cursor-pointer text-sm">Commentaires ({cs.length})</summary>
+                  <div className="mt-2 space-y-2 text-sm">
+                    {cs.map((c) => (
+                      <p key={c.id}><strong>{person(c.author_id)?.display_name ?? "?"}</strong> : {c.body}</p>
+                    ))}
+                    <form onSubmit={(e) => comment(e, a.id)} className="flex gap-2">
+                      <input name="body" required maxLength={1000} placeholder="Ton commentaire" className={input} />
+                      <button className={button}>Envoyer</button>
+                    </form>
+                  </div>
+                </details>
+                {(a.author_id === mine?.id || isOwner) && (
+                  <div className="flex gap-3 text-sm">
+                    <button className="underline" onClick={() => setEditing(a.id)}>Modifier</button>
+                    <button className="underline" onClick={() => remove(a)}>Supprimer</button>
+                  </div>
+                )}
+              </>
+            )}
+          </article>
+        );
+      })}
+      {error && <p role="alert" className="text-red-700">{error}</p>}
+    </main>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<main className="mx-auto max-w-2xl p-6">Chargement…</main>}>
+      <Envies />
+    </Suspense>
+  );
+}

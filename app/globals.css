@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/* Identité : papier washi, encre sumi, rouge vermillon. Redéfinir ces variables restyle toutes les pages. */
+@theme {
+  --font-sans: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --font-serif: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+  --color-stone-50: #faf6ee;
+  --color-stone-100: #f2ebdc;
+  --color-stone-300: #ddd2bd;
+  --color-stone-400: #b3a78f;
+  --color-stone-500: #7d725f;
+  --color-stone-700: #4a4237;
+  --color-stone-900: #221d17;
+  --color-red-700: #a82c16;
+  --color-red-800: #b8321a;
+  --color-red-900: #8f2512;
+  --color-sakura-100: #fdeef1;
+  --color-sakura-300: #f4b8c5;
+  --color-ai-700: #2b3a67;
+}
+
+:root { color-scheme: light; }
+html { scroll-behavior: smooth; }
+body {
+  /* grain de papier washi, très discret */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-color: var(--color-stone-50); color: var(--color-stone-900); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; }
+:focus-visible { outline: 2px solid var(--color-red-800); outline-offset: 2px; }
+a, button { transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, transform .15s; }
+
+/* Cartes : tout bloc « rounded border » (hors champs et boutons) prend le style carte. */
+.card, .rounded.border:not(input):not(select):not(textarea):not(button) {
+  background: #fffdf8; border-radius: 18px; border-color: #eadfc8; box-shadow: 0 3px 0 #eadfc8;
+}
+.lift:hover { transform: translateY(-2px); box-shadow: 0 5px 0 #eadfc8; }
+.btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; padding: 0.625rem 1.25rem;
+  font-weight: 500; border: 1px solid var(--color-stone-400); color: var(--color-stone-900);
+}
+.btn-ghost:hover { background: var(--color-stone-100); }
+
+/* Motif seigaiha (vagues) très discret pour le haut de page */
+.seigaiha {
+  background-image:
+    linear-gradient(to bottom, rgb(250 246 238 / 0) 0%, var(--color-stone-50) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='30'%3E%3Cg fill='none' stroke='%23b8321a' stroke-opacity='.14'%3E%3Ccircle cx='0' cy='0' r='10'/%3E%3Ccircle cx='0' cy='0' r='20'/%3E%3Ccircle cx='0' cy='0' r='30'/%3E%3Ccircle cx='60' cy='0' r='10'/%3E%3Ccircle cx='60' cy='0' r='20'/%3E%3Ccircle cx='60' cy='0' r='30'/%3E%3Ccircle cx='30' cy='30' r='10'/%3E%3Ccircle cx='30' cy='30' r='20'/%3E%3Ccircle cx='30' cy='30' r='30'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 60px 30px;
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .6s ease-out both; }
+.rise-2 { animation-delay: .15s; }
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+  html { scroll-behavior: auto; }
+  .lift:hover { transform: none; }
+}
+
+/* Petites vagues sous les titres */
+main > h1::after, .wave-title::after {
+  content: ""; display: block; width: 72px; height: 8px; margin-top: 10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8'%3E%3Cpath d='M0 4q6-6 12 0t12 0' fill='none' stroke='%23b8321a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x;
+}
+
+/* Sceau (hanko) pour les étapes */
+.hanko {
+  display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 6px;
+  background: var(--color-red-800); color: #fff; font-family: var(--font-serif); font-size: 1.35rem;
+  transform: rotate(-4deg); box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.2);
+}
+
+/* Pétales de cerisier et mascotte flottante */
+.petal { position: absolute; top: 0; background: var(--color-sakura-300); border-radius: 80% 0 80% 0; opacity: 0; animation: fall linear infinite; }
+@keyframes fall {
+  0% { opacity: 0; transform: translate3d(0, -20px, 0) rotate(0deg); }
+  10% { opacity: 0.75; }
+  90% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate3d(70px, 640px, 0) rotate(320deg); }
+}
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.float { animation: float 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .petal { display: none; }
+  .float { animation: none; }
+}
+
+/* Carnet de voyage : écriture manuscrite, polaroïd, tampon, pastilles */
+.hand { font-family: "Zen Kurenaido", "Hiragino Maru Gothic ProN", "Yu Gothic", cursive; }
+.polaroid { background: #fffdf8; padding: 5px 5px 14px; border: 1px solid #eadfc8; flex: none; }
+.stamp {
+  display: inline-block; border: 1.5px solid var(--color-red-800); color: var(--color-red-800); border-radius: 4px;
+  padding: 0 8px; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.03em; transform: rotate(-4deg);
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 0.3rem; border-radius: 999px; padding: 0.1rem 0.7rem;
+  font-size: 0.75rem; background: var(--color-stone-100); color: var(--color-stone-700);
+}
+.chip-pink { background: var(--color-sakura-100); color: #8a2b4a; }

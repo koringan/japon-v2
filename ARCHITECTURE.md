@@ -1,0 +1,49 @@
+# Japan Trip Planner : architecture
+
+## Stack (tout gratuit)
+- Next.js 16 / React 19 / TypeScript / Tailwind, hébergé sur Vercel (offre Hobby)
+- Supabase (offre gratuite) : PostgreSQL, Auth anonyme, Realtime, RLS
+- IA : API Gemini (palier gratuit, clé Google AI Studio), derrière une interface `AiProvider` ; modèle dans `GEMINI_MODEL`
+- Carte : MapLibre + OpenStreetMap ; géocodage Nominatim (usage léger, attribution obligatoire : conditions à vérifier avant la mise en ligne)
+- Temps de trajet : routage gratuit pour marche/voiture ; liaisons ferroviaires saisies en table, marquées « estimé »
+
+## Principes
+- Phase 1 : tout se fait côté navigateur, la sécurité repose sur les policies RLS et les fonctions SQL (`create_trip`, `create_invitation`, `join_trip`).
+- Dès la Phase 3 : routes serveur (`app/api`) pour l'IA. La clé Gemini reste côté serveur ; le navigateur envoie son jeton Supabase, vérifié par la route.
+- Identité : session anonyme Supabase persistante + table `participants`. Limite : effacer les données du navigateur fait perdre l'identité (récupération prévue en Phase 5).
+
+## Arborescence
+```
+app/page.tsx              créer un voyage, mes voyages
+app/join/[token]/         rejoindre via invitation
+app/trip/[id]/            participants et invitations (temps réel) ; sous-pages envies (avec l'assistant IA), programme, carte
+app/api/trips/[id]/     import, generate, assistant (routes serveur, clé Gemini côté serveur)
+components/               Phase 2+ : cartes d'activités, calendrier, carte
+lib/supabase.ts           client, session anonyme, messages d'erreur
+lib/ai/                   Phase 3 : AiProvider + Gemini
+supabase/migrations/      0001_init.sql (Phase 1), puis une migration par phase
+```
+
+## Schéma de base de données
+- Phase 1 (fait) : `trips`, `participants`, `invitations`
+- Phase 2 (fait, migration 0002) : `activities`, `votes` (priorité personnelle : indispensable / très intéressant / facultatif / pas pour moi), `comments`
+- Phase 3 (fait, migration 0003) : `itinerary_versions` (remplace `Itinerary`, une version = un programme) → `itinerary_days` → `itinerary_items` (lien vers `activities`), `ai_history`
+- Phase 4 (fait, migration 0004) : `locations` (coordonnées, source, statut vérifié / estimé ; indisponible = pas de ligne), `travel_legs` (cache des trajets à pied)
+- Toutes les tables portent `trip_id` ; l'accès repose sur `is_member(trip_id)`.
+
+## Étapes
+1. Socle : voyage, invitations, participants, temps réel (fait)
+2. Activités, priorités, votes, commentaires (fait) ; import depuis un lien (à venir avec la couche IA)
+3. IA : import de lien, génération, équité, versions (fait) ; assistant conversationnel (modifications appliquées seulement après confirmation, sous forme de nouvelle version), restauration et comparaison de versions (fait) ; édition manuelle du programme (à venir)
+4. Carte, géocodage, trajets à pied, horaires OSM affichés (fait) ; trajets en transports et horaires dans la génération (à venir)
+5. Navigation, tableau de bord, reconnexion d'identité, limites anti-abus, en-têtes de sécurité, test multi-utilisateurs (`npm run test:smoke`), maintien en ligne (fait) ; édition manuelle du programme (à venir). Mise en ligne : voir TUTO.md
+
+## Mise en route Phase 1
+1. Créer un projet sur supabase.com (offre gratuite).
+2. SQL Editor : exécuter `supabase/migrations/0001_init.sql`, puis `0002_activities.sql`, puis `0003_itinerary.sql`, puis `0004_locations.sql`, puis `0005_hardening.sql`, puis `0006_grants.sql`, puis `0007_arrival_departure.sql`.
+3. Authentication > Sign In / Providers : activer « Allow anonymous sign-ins ».
+4. `cp .env.example .env.local` puis renseigner l'URL et la clé du projet (Project Settings > API).
+5. Clé IA : créer une clé sur aistudio.google.com, puis renseigner `GEMINI_API_KEY` et `GEMINI_MODEL` (nom exact d'un modèle gratuit, à vérifier dans AI Studio) dans `.env.local`. Jamais de préfixe `NEXT_PUBLIC_`.
+6. `npm install && npm run dev`, ouvrir http://localhost:3000.
+6. Test à plusieurs : créer un voyage, copier le lien d'invitation, l'ouvrir dans une fenêtre privée (autre participant), vérifier l'apparition en direct.
+7. Déploiement : importer le dépôt sur Vercel et y ajouter les deux variables d'environnement.
