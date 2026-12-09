@@ -23,8 +23,8 @@ Identifie uniquement les lieux explicitement demandés. Réponds en français et
 Un élément par lieu, maximum 5. N'invente jamais les prix, durées ou adresses : null si tu ne sais pas. Si le lieu est incertain, n'ajoute rien et explique pourquoi dans reply. Ne propose pas d'idées supplémentaires.`;
 
 function isSimpleWish(message: string) {
-  if (message.length > 220 || message.includes("?") || /\\b(programme|itin[eé]raire|planning|modifie|change|d[eé]place|sugg[eè]re|conseille|propose|pourquoi|comment|compare)\\b/i.test(message)) return false;
-  return /^(?:(?:je veux|j'aimerais|je voudrais|ajoute|ajouter|on veut|nous voulons|j'ai envie de|on aimerait)\\s+)?(?:visiter|voir|faire|d[eé]couvrir|aller [aà]|manger [aà]|go[uû]ter|assister [aà]|essayer|d[eé]guster)\\b/i.test(message.trim());
+  if (message.length > 220 || message.includes("?") || /\b(programme|itin[eé]raire|planning|modifie|change|d[eé]place|sugg[eè]re|conseille|propose|pourquoi|comment|compare)\b/i.test(message)) return false;
+  return /^(?:(?:je veux|j'aimerais|je voudrais|ajoute|ajouter|on veut|nous voulons|j'ai envie de|on aimerait)\s+)?(?:visiter|voir|faire|d[eé]couvrir|aller [aà]|manger [aà]|go[uû]ter|assister [aà]|essayer|d[eé]guster)\b/i.test(message.trim());
 }
 
 type Sug = { name?: string; description?: string; city?: string; place?: string; category?: string; duration_min?: number; budget_eur?: number };
