@@ -65,26 +65,30 @@ function Programme() {
   const [legs, setLegs] = useState<Record<string, Leg>>({});
   const [cmp, setCmp] = useState<{ days: Day[]; items: Item[] } | null>(null);
   const [error, setError] = useState("");
+  const [canDelete, setCanDelete] = useState(false);
 
   const loadVersions = useCallback(async () => {
     const { data, error } = await supabase().from("itinerary_versions").select("*").eq("trip_id", id).order("version_no", { ascending: false });
     if (error) return setError(friendlyError(error.message));
-    setVersions(data ?? []);
-    setSelected((cur) => cur ?? data?.[0]?.id ?? null);
+    const next = data ?? [];
+    setVersions(next);
+    setSelected((cur) => cur && next.some((v) => v.id === cur) ? cur : next[0]?.id ?? null);
   }, [id]);
 
   useEffect(() => {
     const sb = supabase();
     let ch: RealtimeChannel | undefined;
     ensureSession()
-      .then(() => {
+      .then(async (session) => {
+        const { data: participant } = await sb.from("participants").select("role").eq("trip_id", id).eq("user_id", session.user.id).maybeSingle();
+        setCanDelete(participant?.role === "owner");
         loadVersions();
         Promise.all([
           sb.from("activities").select("id", { count: "exact", head: true }).eq("trip_id", id),
           sb.from("locations").select("activity_id", { count: "exact", head: true }).eq("trip_id", id),
         ]).then(([a, l]) => setGeo({ acts: a.count ?? 0, located: l.count ?? 0 }));
         ch = sb.channel(`prog-${id}`)
-          .on("postgres_changes", { event: "INSERT", schema: "public", table: "itinerary_versions", filter: `trip_id=eq.${id}` }, loadVersions)
+          .on("postgres_changes", { event: "*", schema: "public", table: "itinerary_versions", filter: `trip_id=eq.${id}` }, loadVersions)
           .subscribe();
       })
       .catch((e) => setError(friendlyError(e.message)));
@@ -126,6 +130,24 @@ function Programme() {
   useEffect(() => {
     if (cmpId) fetchVersion(cmpId).then(setCmp);
   }, [cmpId]);
+
+  async function deleteVersion() {
+    if (!current) return;
+    if (!confirm(`Supprimer définitivement la version ${current.version_no} du programme pour tous les participants ?`)) return;
+    setBusy(true);
+    setError("");
+    const { error } = await supabase().rpc("delete_itinerary_version", {
+      p_trip_id: id,
+      p_version_id: current.id,
+    });
+    setBusy(false);
+    if (error) return setError(friendlyError(error.message));
+    setCmpId("");
+    setCmp(null);
+    setDays([]);
+    setItems([]);
+    await loadVersions();
+  }
 
   async function restore() {
     if (!current) return;
@@ -229,7 +251,7 @@ function Programme() {
           ))}
         </select>
       )}
-      {versions.length > 1 && current && (
+      {canDelete && current && (\n        <div className="flex justify-end">\n          <button disabled={busy} className="text-sm text-red-700 underline" onClick={deleteVersion}>Supprimer cette génération</button>\n        </div>\n      )}\n      {versions.length > 1 && current && (
         <div className="flex flex-wrap gap-3">
           <select value={cmpId} onChange={(e) => setCmpId(e.target.value)} className={input} aria-label="Comparer avec">
             <option value="">Comparer avec une autre version…</option>
