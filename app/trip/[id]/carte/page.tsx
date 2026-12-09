@@ -1,30 +1,63 @@
 "use client";
-import "maplibre-gl/dist/maplibre-gl.css";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import type { Map as MLMap, Marker, GeoJSONSource } from "maplibre-gl";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import { CATEGORIES, STATUSES, label } from "@/lib/activities";
 import { mapsSearchUrl } from "@/lib/maps";
 
+declare global {
+  interface Window { google?: any; }
+}
+
 type Person = { id: string; display_name: string; color: string };
 type Activity = { id: string; author_id: string; name: string; city: string | null; place: string | null; category: string; status: string };
-type Loc = { activity_id: string; lat: number; lon: number; label: string | null; opening_hours: string | null; source: string; status: string };
+type Loc = { activity_id: string; lat: number; lon: number; label: string | null; source: string; status: string };
 type Day = { id: string; day_date: string };
 type Item = { day_id: string; slot: string; activity_id: string | null };
+type TravelMode = "WALKING" | "TRANSIT" | "DRIVING";
 
 const SLOT_ORDER = ["matin", "midi", "apres_midi", "soir"];
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let googleMapsPromise: Promise<any> | null = null;
+
+function loadGoogleMaps(apiKey: string): Promise<any> {
+  if (window.google?.maps) return Promise.resolve(window.google);
+  if (googleMapsPromise) return googleMapsPromise;
+
+  googleMapsPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>('script[data-google-maps="true"]');
+    if (existing) {
+      existing.addEventListener("load", () => resolve(window.google), { once: true });
+      existing.addEventListener("error", () => reject(new Error("Impossible de charger Google Maps.")), { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.dataset.googleMaps = "true";
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly&loading=async`;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => window.google ? resolve(window.google) : reject(new Error("Google Maps n'a pas pu démarrer."));
+    script.onerror = () => reject(new Error("Google Maps n'a pas pu être chargé. Vérifie la clé API et les API activées."));
+    document.head.appendChild(script);
+  }).catch((error) => {
+    googleMapsPromise = null;
+    throw error;
+  });
+  return googleMapsPromise;
+}
 
 function Carte() {
   const { id } = useParams<{ id: string }>();
   const mapDiv = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<MLMap | null>(null);
-  const markers = useRef<Marker[]>([]);
-  const fitted = useRef("");
-  const [mapGen, setMapGen] = useState(0);
+  const mapRef = useRef<any>(null);
+  const markersRef = useRef<any[]>([]);
+  const infoRef = useRef<any>(null);
+  const directionsRef = useRef<any>(null);
+  const geocoderRef = useRef<any>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const [mapError, setMapError] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
   const [acts, setActs] = useState<Activity[]>([]);
   const [locs, setLocs] = useState<Loc[]>([]);
@@ -32,6 +65,7 @@ function Carte() {
   const [items, setItems] = useState<Item[]>([]);
   const [f, setF] = useState({ category: "", city: "", author: "", status: "" });
   const [day, setDay] = useState("");
+  const [travelMode, setTravelMode] = useState<TravelMode>("TRANSIT");
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
 
@@ -40,10 +74,10 @@ function Carte() {
     const [p, a, l, v] = await Promise.all([
       sb.from("participants").select("id,display_name,color").eq("trip_id", id),
       sb.from("activities").select("id,author_id,name,city,place,category,status").eq("trip_id", id).order("created_at"),
-      sb.from("locations").select("*").eq("trip_id", id),
+      sb.from("locations").select("activity_id,lat,lon,label,source,status").eq("trip_id", id),
       sb.from("itinerary_versions").select("id").eq("trip_id", id).order("version_no", { ascending: false }).limit(1).maybeSingle(),
     ]);
-    const err = p.error ?? a.error ?? l.error;
+    const err = p.error ?? a.error ?? l.error ?? v.error;
     if (err) setError(friendlyError(err.message));
     setPeople(p.data ?? []);
     setActs(a.data ?? []);
@@ -64,137 +98,164 @@ function Carte() {
     const sb = supabase();
     let ch: RealtimeChannel | undefined;
     let cancelled = false;
-    ensureSession()
-      .then(async () => {
-        await load();
-        if (cancelled) return;
-        ch = sb.channel(`carte-${id}`);
-        for (const table of ["activities", "locations", "itinerary_versions"]) {
-          ch.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, load);
-        }
-        ch.subscribe();
-      })
-      .catch((e) => setError(friendlyError(e.message)));
-    return () => {
-      cancelled = true;
-      if (ch) sb.removeChannel(ch);
-    };
+    ensureSession().then(async () => {
+      await load();
+      if (cancelled) return;
+      ch = sb.channel(`carte-${id}`);
+      for (const table of ["activities", "locations", "itinerary_versions"]) {
+        ch.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, load);
+      }
+      ch.subscribe();
+    }).catch((e) => setError(friendlyError(e.message)));
+    return () => { cancelled = true; if (ch) sb.removeChannel(ch); };
   }, [id, load]);
 
   useEffect(() => {
-    let map: MLMap | undefined;
-    let gone = false;
-    import("maplibre-gl").then((ml) => {
-      if (gone || !mapDiv.current) return;
-      map = new ml.Map({
-        container: mapDiv.current, center: [138, 36], zoom: 4.5,
-        style: {
-          version: 8,
-          sources: { osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: "© OpenStreetMap contributors" } },
-          layers: [{ id: "osm", type: "raster", source: "osm" }],
-        },
+    const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    if (!key) {
+      setMapError("La carte Google Maps nécessite NEXT_PUBLIC_GOOGLE_MAPS_API_KEY dans les variables d'environnement Vercel.");
+      return;
+    }
+    let cancelled = false;
+    loadGoogleMaps(key).then((google) => {
+      if (cancelled || !mapDiv.current) return;
+      const map = new google.maps.Map(mapDiv.current, {
+        center: { lat: 36.2, lng: 138.2 },
+        zoom: 5,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: true,
+        clickableIcons: true,
+        gestureHandling: "greedy",
+        backgroundColor: "#f7f2e8",
       });
-      const m = map;
-      m.on("load", () => {
-        m.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-        m.addLayer({ id: "route", type: "line", source: "route", paint: { "line-color": "#B91C1C", "line-width": 3 } });
-        mapRef.current = m;
-        setMapGen((g) => g + 1);
-      });
-    });
-    return () => {
-      gone = true;
-      map?.remove();
-      mapRef.current = null;
-    };
+      mapRef.current = map;
+      infoRef.current = new google.maps.InfoWindow();
+      directionsRef.current = new google.maps.DirectionsRenderer({ map, suppressMarkers: true, preserveViewport: false, polylineOptions: { strokeColor: "#B91C1C", strokeWeight: 5, strokeOpacity: 0.85 } });
+      geocoderRef.current = new google.maps.Geocoder();
+      setMapReady(true);
+    }).catch((e) => { if (!cancelled) setMapError(e.message); });
+    return () => { cancelled = true; };
   }, []);
 
-  const cities = [...new Set(acts.map((a) => a.city).filter(Boolean))] as string[];
-  const shown = acts.filter((a) => (!f.category || a.category === f.category) && (!f.city || a.city === f.city) &&
-    (!f.author || a.author_id === f.author) && (!f.status || a.status === f.status));
-  const locOf = (aid: string) => locs.find((l) => l.activity_id === aid);
+  const cities = useMemo(() => [...new Set(acts.map((a) => a.city).filter(Boolean))] as string[], [acts]);
+  const shown = useMemo(() => acts.filter((a) =>
+    (!f.category || a.category === f.category) && (!f.city || a.city === f.city) &&
+    (!f.author || a.author_id === f.author) && (!f.status || a.status === f.status)
+  ), [acts, f]);
+  const locOf = useCallback((aid: string) => locs.find((l) => l.activity_id === aid), [locs]);
   const placed = shown.filter((a) => locOf(a.id));
   const missing = acts.filter((a) => !locOf(a.id));
 
   async function patch(aid: string, values: Record<string, unknown>) {
     const { error } = await supabase().from("locations").update({ ...values, updated_at: new Date().toISOString() }).eq("activity_id", aid);
     if (error) setError(friendlyError(error.message));
-    else load();
+    else await load();
   }
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    let gone = false;
-    import("maplibre-gl").then((ml) => {
-      if (gone) return;
-      markers.current.forEach((m) => m.remove());
-      markers.current = [];
-      const bounds = new ml.LngLatBounds();
-      for (const a of placed) {
-        const l = locOf(a.id)!;
-        const m = new ml.Marker({ color: people.find((p) => p.id === a.author_id)?.color ?? "#555555", draggable: true })
-          .setLngLat([l.lon, l.lat])
-          .setPopup(new ml.Popup({ offset: 25 }).setText(`${a.name} · ${label(CATEGORIES, a.category)} · position ${l.status === "verified" ? "vérifiée" : "estimée"}`))
-          .addTo(map);
-        m.on("dragend", () => patch(a.id, { lat: m.getLngLat().lat, lon: m.getLngLat().lng, source: "manual", status: "verified" }));
-        markers.current.push(m);
-        bounds.extend([l.lon, l.lat]);
-      }
-      const key = placed.map((a) => a.id).join();
-      if (!bounds.isEmpty() && fitted.current !== key) {
-        fitted.current = key;
-        map.fitBounds(bounds, { padding: 60, maxZoom: 13, duration: 0 });
-      }
-    });
-    return () => { gone = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapGen, locs, people, acts, f]);
+    const google = window.google;
+    if (!mapReady || !map || !google) return;
+    markersRef.current.forEach((marker) => marker.setMap(null));
+    markersRef.current = [];
+    for (const activity of placed) {
+      const loc = locOf(activity.id)!;
+      const color = people.find((p) => p.id === activity.author_id)?.color ?? "#B91C1C";
+      const marker = new google.maps.Marker({
+        map,
+        position: { lat: Number(loc.lat), lng: Number(loc.lon) },
+        title: activity.name,
+        draggable: true,
+        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: color, fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 },
+      });
+      marker.addListener("click", () => {
+        const url = mapsSearchUrl({ name: activity.name, place: activity.place, city: activity.city, manual: { lat: Number(loc.lat), lon: Number(loc.lon) } });
+        infoRef.current?.setContent(`<div style="font:14px Arial;max-width:220px"><strong>${activity.name.replace(/[&<>"']/g, "")}</strong><p style="margin:6px 0">${(activity.city ?? "").replace(/[&<>"']/g, "")}</p><a href="${url}" target="_blank" rel="noopener">Ouvrir dans Google Maps ↗</a></div>`);
+        infoRef.current?.open({ map, anchor: marker });
+      });
+      marker.addListener("dragend", () => {
+        const position = marker.getPosition();
+        if (position) void patch(activity.id, { lat: position.lat(), lon: position.lng(), source: "manual", status: "verified" });
+      });
+      markersRef.current.push(marker);
+    }
+    if (!day && placed.length) {
+      const bounds = new google.maps.LatLngBounds();
+      placed.forEach((a) => { const l = locOf(a.id)!; bounds.extend({ lat: Number(l.lat), lng: Number(l.lon) }); });
+      map.fitBounds(bounds, 60);
+      if (placed.length === 1) map.setZoom(14);
+    }
+  }, [mapReady, placed, people, locs, day]);
 
   useEffect(() => {
+    const google = window.google;
     const map = mapRef.current;
-    const src = map?.getSource("route") as GeoJSONSource | undefined;
-    if (!map || !src) return;
-    const pts = items.filter((i) => i.day_id === day && i.activity_id)
+    const renderer = directionsRef.current;
+    if (!mapReady || !google || !map || !renderer) return;
+    if (!day) { renderer.set("directions", null); return; }
+    const ordered = items.filter((i) => i.day_id === day && i.activity_id)
       .sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot))
-      .map((i) => locs.find((l) => l.activity_id === i.activity_id))
-      .filter((l): l is Loc => !!l);
-    if (pts.length < 2) {
-      src.setData({ type: "FeatureCollection", features: [] });
+      .map((i) => acts.find((a) => a.id === i.activity_id))
+      .filter((a): a is Activity => !!a)
+      .map((a) => ({ activity: a, loc: locOf(a.id) }))
+      .filter((x): x is { activity: Activity; loc: Loc } => !!x.loc);
+    if (ordered.length < 2) { renderer.set("directions", null); setProgress("Il faut au moins deux étapes géolocalisées pour tracer un itinéraire."); return; }
+    if (ordered.length > 25) { renderer.set("directions", null); setProgress("Google Maps limite le calcul à 25 étapes par itinéraire. Affichez les journées en plusieurs segments."); return; }
+    setProgress("Calcul de l'itinéraire…");
+    const service = new google.maps.DirectionsService();
+    service.route({
+      origin: { lat: Number(ordered[0].loc.lat), lng: Number(ordered[0].loc.lon) },
+      destination: { lat: Number(ordered[ordered.length - 1].loc.lat), lng: Number(ordered[ordered.length - 1].loc.lon) },
+      waypoints: ordered.slice(1, -1).map((x) => ({ location: { lat: Number(x.loc.lat), lng: Number(x.loc.lon) }, stopover: true })),
+      optimizeWaypoints: false,
+      travelMode: google.maps.TravelMode[travelMode],
+      ...(travelMode === "TRANSIT" ? { transitOptions: { departureTime: new Date() } } : {}),
+    }, (result: any, status: string) => {
+      if (status === "OK" && result) {
+        renderer.setDirections(result);
+        const legs = result.routes?.[0]?.legs ?? [];
+        const totalMinutes = Math.round(legs.reduce((sum: number, leg: any) => sum + (leg.duration?.value ?? 0), 0) / 60);
+        const totalKm = legs.reduce((sum: number, leg: any) => sum + (leg.distance?.value ?? 0), 0) / 1000;
+        setProgress(`Itinéraire calculé · ${totalKm.toFixed(1)} km · environ ${totalMinutes} min`);
+      } else {
+        renderer.set("directions", null);
+        setProgress(status === "ZERO_RESULTS" ? "Aucun itinéraire trouvé pour ce mode de transport. Essayez la marche ou les transports." : `Google Maps n'a pas pu calculer ce trajet (${status}).`);
+      }
+    });
+  }, [mapReady, day, travelMode, items, acts, locs, locOf]);
+
+  async function geocode() {
+    const geocoder = geocoderRef.current;
+    if (!geocoder || !window.google) {
+      setError("La géolocalisation Google nécessite le chargement de la carte et une clé API valide.");
       return;
     }
-    src.setData({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts.map((l) => [l.lon, l.lat]) } });
-    const lons = pts.map((l) => l.lon), lats = pts.map((l) => l.lat);
-    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 60, maxZoom: 14 });
-  }, [day, items, locs, mapGen]);
-
-  // Nominatim : 1 requête par seconde au maximum, depuis le navigateur (en-tête Referer), résultats conservés en base.
-  async function geocode() {
     setError("");
     const failed: string[] = [];
     for (let n = 0; n < missing.length; n++) {
-      const a = missing[n];
-      setProgress(`Géolocalisation ${n + 1}/${missing.length} : ${a.name}`);
-      const q = [a.place || a.name, a.city].filter(Boolean).join(", ");
+      const activity = missing[n];
+      setProgress(`Recherche du lieu ${n + 1}/${missing.length} : ${activity.name}`);
+      const address = [activity.place || activity.name, activity.city, "Japon"].filter(Boolean).join(", ");
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=jp&extratags=1&accept-language=fr&q=${encodeURIComponent(q)}`);
-        const r = res.ok ? (await res.json())[0] : null;
-        if (!r) failed.push(a.name);
+        const result = await geocoder.geocode({ address, componentRestrictions: { country: "JP" } });
+        const point = result.results?.[0]?.geometry?.location;
+        if (!point) failed.push(activity.name);
         else {
           const { error } = await supabase().from("locations").upsert({
-            activity_id: a.id, trip_id: id, lat: Number(r.lat), lon: Number(r.lon), label: String(r.display_name).slice(0, 300),
-            opening_hours: r.extratags?.opening_hours ? String(r.extratags.opening_hours).slice(0, 300) : null,
-            source: "nominatim", status: "estimated",
+            activity_id: activity.id, trip_id: id, lat: point.lat(), lon: point.lng(),
+            label: result.results[0].formatted_address?.slice(0, 300) ?? address,
+            opening_hours: null, source: "google_maps", status: "estimated",
           }, { onConflict: "activity_id" });
           if (error) throw error;
         }
       } catch {
-        failed.push(a.name);
+        failed.push(activity.name);
       }
-      if (n < missing.length - 1) await sleep(1100);
+      if (n < missing.length - 1) await new Promise((resolve) => setTimeout(resolve, 250));
     }
-    setProgress(failed.length ? `Introuvables : ${failed.join(", ")}. Précise le lieu ou l'adresse dans l'envie.` : "Géolocalisation terminée.");
-    load();
+    setProgress(failed.length ? `Introuvables : ${failed.join(", ")}. Précise le nom ou l'adresse.` : "Tous les lieux ont été localisés.");
+    await load();
   }
 
   const filters: [keyof typeof f, string, readonly (readonly [string, string])[]][] = [
@@ -217,52 +278,49 @@ function Carte() {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <select value={day} onChange={(e) => setDay(e.target.value)} className={input + " sm:w-auto"} aria-label="Trajet du jour">
-          <option value="">Trajet du jour : aucun</option>
-          {days.map((d) => (
-            <option key={d.id} value={d.id}>
-              {new Date(d.day_date + "T00:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}
-            </option>
-          ))}
+        <select value={day} onChange={(e) => setDay(e.target.value)} className={input + " sm:w-auto"} aria-label="Parcours du jour">
+          <option value="">Tous les lieux · pas de parcours</option>
+          {days.map((d) => <option key={d.id} value={d.id}>{new Date(d.day_date + "T00:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}</option>)}
         </select>
-        {missing.length > 0 && <button className={button} onClick={geocode}>Géolocaliser {missing.length} envie(s)</button>}
+        {day && <select value={travelMode} onChange={(e) => setTravelMode(e.target.value as TravelMode)} className={input + " sm:w-auto"} aria-label="Mode de transport">
+          <option value="TRANSIT">Transports en commun</option><option value="WALKING">À pied</option><option value="DRIVING">Voiture</option>
+        </select>}
+        {missing.length > 0 && <button className={button} onClick={geocode} disabled={!mapReady}>Localiser {missing.length} lieu(x)</button>}
         <span className="text-sm">{progress}</span>
       </div>
-      <div ref={mapDiv} className="h-[55vh] min-h-[360px] w-full overflow-hidden rounded-2xl border border-stone-300 shadow-sm sm:h-[65vh]" />
-      <p className="text-xs opacity-70">
-        Les repères ont la couleur de leur auteur ; glisse un repère pour corriger sa position. La ligne d&apos;un jour relie les étapes dans l&apos;ordre,
-        en ligne droite : ce n&apos;est pas un itinéraire. Données © OpenStreetMap contributors.
-      </p>
-      <ul className="space-y-2">
+      {mapError ? (
+        <section className="trip-panel space-y-3 p-5">
+          <h2 className="font-semibold">Google Maps n'est pas encore configuré</h2>
+          <p className="text-sm">{mapError}</p>
+          <p className="text-sm">Ajoute la clé Google Maps JavaScript API dans les variables d'environnement Vercel, puis redéploie. Les liens individuels restent disponibles ci-dessous.</p>
+          <a className="text-sm underline" href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener noreferrer">Ouvrir Google Cloud Console ↗</a>
+        </section>
+      ) : (
+        <div ref={mapDiv} className="h-[58vh] min-h-[380px] w-full overflow-hidden rounded-2xl border border-stone-300 shadow-sm sm:h-[68vh]" aria-label="Carte Google Maps des lieux du voyage" />
+      )}
+      <p className="text-xs opacity-70">Les repères reprennent la couleur du participant qui a ajouté l'envie. Tu peux les déplacer pour corriger une position. Le parcours est calculé par Google Maps selon le mode de transport choisi ; les durées dépendent des conditions et des horaires disponibles.</p>
+      <ul className="grid gap-2 sm:grid-cols-2">
         {placed.map((a) => {
           const l = locOf(a.id)!;
           return (
-            <li key={a.id} className="space-y-1 rounded border border-stone-300 p-3 text-sm">
+            <li key={a.id} className="space-y-1 rounded-xl border border-stone-300 bg-white/70 p-3 text-sm">
               <p className="font-medium">{a.name}</p>
-              {l.label && <p className="opacity-70">{l.label}</p>}
-              <p>
-                <a href={mapsSearchUrl({ name: a.name, place: a.place, city: a.city, manual: l.source === "manual" ? { lat: l.lat, lon: l.lon } : undefined })}
-                  target="_blank" rel="noopener noreferrer" className="underline">Ouvrir dans Google Maps</a>
-              </p>
-              <p>
-                Position {l.status === "verified" ? "vérifiée" : "estimée (à confirmer)"}
-                {l.status !== "verified" && <button className="ml-2 underline" onClick={() => patch(a.id, { status: "verified" })}>Confirmer</button>}
-              </p>
-              {l.opening_hours && <p>Horaires (OpenStreetMap, non vérifiés) : {l.opening_hours}</p>}
+              <p className="opacity-70">{l.label || a.place || a.city || "Japon"}</p>
+              <div className="flex flex-wrap gap-3">
+                <a href={mapsSearchUrl({ name: a.name, place: a.place, city: a.city, manual: { lat: Number(l.lat), lon: Number(l.lon) } })} target="_blank" rel="noopener noreferrer" className="underline">Ouvrir dans Google Maps ↗</a>
+                <span className="opacity-70">Position {l.status === "verified" ? "confirmée" : "à vérifier"}</span>
+                {l.status !== "verified" && <button className="underline" onClick={() => patch(a.id, { status: "verified" })}>Confirmer</button>}
+              </div>
             </li>
           );
         })}
       </ul>
-      {missing.length > 0 && <p className="text-sm">Position non disponible : {missing.map((a) => a.name).join(", ")}</p>}
+      {missing.length > 0 && <p className="text-sm">Lieux à localiser : {missing.map((a) => a.name).join(", ")}</p>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
     </main>
   );
 }
 
 export default function Page() {
-  return (
-    <Suspense fallback={<main className="mx-auto max-w-3xl p-6">Chargement…</main>}>
-      <Carte />
-    </Suspense>
-  );
+  return <Suspense fallback={<main className="mx-auto max-w-3xl p-6">Chargement…</main>}><Carte /></Suspense>;
 }
