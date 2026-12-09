@@ -101,7 +101,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
         const ideas: Sug[] = out.suggestions ?? [];
         setSuggestions([...toAdd, ...ideas]);
         setProposal(out.proposal ?? null);
-        await load();
+        void load();
       }
       setText("");
     } catch (err) {
