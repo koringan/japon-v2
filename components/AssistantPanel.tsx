@@ -157,7 +157,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
         <div className="flex flex-wrap items-center gap-3">
           <button disabled={busy} className="kirby-action">
             <Kirby mood={busy ? "sleepy" : "happy"} outfit="traveler" className="w-8" />
-            {busy ? "Mochi réfléchit…" : "Envoyer"}
+            {busy ? "Kirby réfléchit…" : "Envoyer"}
           </button>
           <span className="text-xs text-stone-500">Rien n'est ajouté ni modifié sans ton accord.</span>
         </div>
@@ -174,7 +174,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
           </p>
           {s.description && <p>{s.description}</p>}
           <div className="flex gap-4 pt-1">
-            <button className="mochi-action" onClick={() => addSuggestion(i)}>
+            <button className="kirby-action" onClick={() => addSuggestion(i)}>
               <Kirby outfit="add" className="w-8" /> Ajouter à nos envies
             </button>
             <button className="underline" onClick={() => onDraft(s, "Suggestion de l'IA : vérifie les champs avant d'ajouter.")}>Modifier avant d&apos;ajouter</button>
