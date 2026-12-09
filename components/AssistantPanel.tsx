@@ -114,7 +114,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
   async function addSuggestion(i: number) {
     const s = suggestions[i];
     try {
-      const id = await insert(s, "high");
+      const id = await insert(s, s.priority ?? "high");
       geocodeActivity(tripId, id, queryOf(s)).catch(() => false);
       setSuggestions((l) => l.filter((_, n) => n !== i));
       setNote(`« ${s.name} » ajoutée avec la priorité « Très intéressant » : tu peux la changer dans la liste.`);
