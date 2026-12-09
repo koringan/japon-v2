@@ -127,6 +127,20 @@ function TripPage() {
           {left > 0 && <span className="chip">Départ dans {left} jour{left > 1 ? "s" : ""}</span>}
         </div>
       </section>
+      <section aria-label="Accès rapides" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Link href={`/trip/${id}/envies`} className="trip-card group flex items-center justify-between gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+          <span><span className="block font-serif font-semibold">Nos envies</span><span className="text-xs text-stone-500">Proposer et voter</span></span>
+          <span aria-hidden className="text-2xl text-red-800">♡</span>
+        </Link>
+        <Link href={`/trip/${id}/programme`} className="trip-card group flex items-center justify-between gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+          <span><span className="block font-serif font-semibold">Programme</span><span className="text-xs text-stone-500">Organiser les journées</span></span>
+          <span aria-hidden className="text-2xl text-red-800">日</span>
+        </Link>
+        <Link href={`/trip/${id}/carte`} className="trip-card group flex items-center justify-between gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+          <span><span className="block font-serif font-semibold">Carte</span><span className="text-xs text-stone-500">Explorer les lieux</span></span>
+          <span aria-hidden className="text-2xl text-red-800">⌖</span>
+        </Link>
+      </section>
       {isOwner ? (
         <form key={trip?.id} onSubmit={savePlaces} className="card space-y-2 border border-stone-300 p-4 text-sm">
           <h2 className="font-medium">Arrivée et départ</h2>
