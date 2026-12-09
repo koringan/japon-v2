@@ -251,7 +251,12 @@ function Programme() {
           ))}
         </select>
       )}
-      {canDelete && current && (\n        <div className="flex justify-end">\n          <button disabled={busy} className="text-sm text-red-700 underline" onClick={deleteVersion}>Supprimer cette génération</button>\n        </div>\n      )}\n      {versions.length > 1 && current && (
+      {canDelete && current && (
+        <div className="flex justify-end">
+          <button disabled={busy} className="text-sm text-red-700 underline" onClick={deleteVersion}>Supprimer cette génération</button>
+        </div>
+      )}
+      {versions.length > 1 && current && (
         <div className="flex flex-wrap gap-3">
           <select value={cmpId} onChange={(e) => setCmpId(e.target.value)} className={input} aria-label="Comparer avec">
             <option value="">Comparer avec une autre version…</option>
