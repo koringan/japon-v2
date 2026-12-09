@@ -6,7 +6,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import { CATEGORIES, PRIORITIES, STATUSES, label } from "@/lib/activities";
 import Kirby from "@/components/Kirby";
-import { CategoryBadge } from "@/components/CategoryBadge";
+import PlaceThumbnail from "@/components/PlaceThumbnail";
 import AssistantPanel from "@/components/AssistantPanel";
 import { mapsSearchUrl } from "@/lib/maps";
 
@@ -164,7 +164,7 @@ function Envies() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-6">
+    <main className="mx-auto max-w-6xl space-y-6 p-6">
       <Link href={`/trip/${id}`} className="text-sm underline">Retour au voyage</Link>
       <h1 className="text-2xl font-semibold">Nos envies ({activities.length})</h1>
       <AssistantPanel tripId={id} onDraft={openDraft} onChanged={load} />
@@ -181,19 +181,20 @@ function Envies() {
           <p className="opacity-80">Aucune envie pour l&apos;instant. Ajoute la première, Kirby attend.</p>
         </div>
       )}
+      <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {activities.map((a) => {
         const vs = votes.filter((v) => v.activity_id === a.id);
         const cs = comments.filter((c) => c.activity_id === a.id);
         const myVote = vs.find((v) => v.participant_id === mine?.id)?.priority;
         const author = person(a.author_id);
         return (
-          <article key={a.id} className="space-y-2 rounded border border-stone-300 p-4">
+          <article key={a.id} className="flex h-full flex-col space-y-3 rounded-2xl border border-stone-300/80 bg-white/70 p-4 shadow-sm transition-shadow hover:shadow-md">
             {editing === a.id ? (
               <ActivityForm tripId={id} initial={a} onError={setError} onDone={() => { setEditing(null); load(); }} />
             ) : (
               <>
                 <div className="flex items-start gap-3">
-                  <CategoryBadge category={a.category} size={44} />
+                  <PlaceThumbnail name={a.name} place={a.place} city={a.city} />
                   <div className="min-w-0 flex-1">
                     <h2 className="text-lg">{a.name}</h2>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -254,6 +255,7 @@ function Envies() {
           </article>
         );
       })}
+      </div>
       {error && <p role="alert" className="text-red-700">{error}</p>}
     </main>
   );
