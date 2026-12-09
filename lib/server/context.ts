@@ -29,10 +29,18 @@ export async function tripContext(req: Request, tripId: string) {
 }
 
 export async function quota(sb: SupabaseClient, tripId: string, kind: string, max: number) {
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { count } = await sb.from("ai_history").select("id", { count: "exact", head: true })
-    .eq("trip_id", tripId).eq("kind", kind).gte("created_at", since);
-  if ((count ?? 0) >= max) throw new HttpError(429, `Limite atteinte pour ce voyage : ${max} par 24 h.`);
+  const { error } = await sb.rpc("reserve_ai_quota", {
+    p_trip_id: tripId,
+    p_kind: kind,
+    p_max: max,
+  });
+  if (error) {
+    if (error.message.includes("quota_atteint")) {
+      throw new HttpError(429, `Limite atteinte pour ce voyage : ${max} par 24 h.`);
+    }
+    console.error("reserve_ai_quota:", error.message);
+    throw new HttpError(503, "Impossible de vérifier le quota IA. Réessaie dans un instant.");
+  }
 }
 
 export async function logAi(sb: SupabaseClient, row: { trip_id: string; participant_id: string; kind: string; input_hash: string; request?: unknown; response?: unknown }) {
