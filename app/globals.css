@@ -249,3 +249,54 @@ main > h1::after, .wave-title::after {
 @media (prefers-reduced-motion: reduce) {
   .trip-nav-link { transition: none; }
 }
+
+
+/* Finition globale : composants cohérents, lisibles et confortables au toucher. */
+:root {
+  --japan-paper: #fffdf8;
+  --japan-line: #e8ddc9;
+  --japan-ink-muted: #746957;
+  --japan-vermilion: #a82c16;
+}
+.trip-layout main { width: min(100%, 90rem); margin-inline: auto; }
+.trip-layout :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border: 1px solid #d9cdb8; border-radius: .75rem; background: #fffefa;
+  color: #29231b; padding: .7rem .85rem; line-height: 1.45;
+}
+.trip-layout :is(input, select, textarea)::placeholder { color: #958a78; opacity: 1; }
+.trip-layout :is(input, select, textarea):focus-visible {
+  outline: 2px solid #b8321a; outline-offset: 2px; border-color: #b8321a;
+}
+.trip-layout textarea { resize: vertical; }
+.trip-layout button:not(:disabled) { touch-action: manipulation; }
+.trip-layout button:disabled { cursor: not-allowed; opacity: .58; }
+.trip-layout :is(.trip-card, .trip-panel, .japan-panel, .card) { min-width: 0; }
+.trip-layout :is(.trip-card, .trip-panel, .japan-panel) a { overflow-wrap: anywhere; }
+.trip-layout :is(.trip-card, .trip-panel, .japan-panel) img { max-width: 100%; }
+.trip-page-kicker {
+  display: inline-flex; align-items: center; gap: .45rem; color: #8f2512;
+  font-family: var(--font-serif); font-size: .95rem; letter-spacing: .04em;
+}
+.trip-page-kicker::before, .trip-page-kicker::after {
+  content: ""; width: 1.15rem; height: 1px; background: #d9a0a9;
+}
+.trip-section-heading { display: flex; align-items: center; gap: .65rem; font-family: var(--font-serif); }
+.trip-section-heading::before {
+  content: ""; width: .22rem; height: 1.2em; flex: none; border-radius: 999px; background: #b8321a;
+}
+.trip-layout :is(.trip-nav, .trip-nav-link) { min-width: 0; }
+.trip-layout .trip-nav-link { white-space: nowrap; }
+@media (max-width: 420px) {
+  .trip-layout main { padding-inline: .85rem; }
+  .trip-layout .trip-nav { left: .45rem; right: .45rem; }
+  .trip-layout .trip-nav-link { font-size: .64rem; }
+  .trip-layout .trip-nav-link svg { width: 17px; height: 17px; }
+  .trip-layout .trip-panel, .trip-layout .trip-card { padding: 1rem; }
+}
+@media (min-width: 640px) { .trip-layout .trip-nav { width: min(100% - 3rem, 42rem); } }
+@media (prefers-reduced-motion: reduce) {
+  .trip-layout *, .trip-layout *::before, .trip-layout *::after {
+    scroll-behavior: auto !important; animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+  }
+}
