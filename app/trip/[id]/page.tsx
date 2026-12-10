@@ -41,7 +41,7 @@ function TripPage() {
     setPeople(p.data ?? []);
     setInvites(i.data ?? []);
     const [a, l, v] = await Promise.all([
-      sb.from("activities").select("id,name,description,city,place,category,duration_min,budget_eur").eq("trip_id", id).order("created_at", { ascending: false }).limit(3),
+      sb.from("activities").select("id,name,description,city,place,category,duration_min,budget_eur").eq("trip_id", id).order("created_at", { ascending: false }),
       sb.from("locations").select("activity_id").eq("trip_id", id),
       sb.from("itinerary_versions").select("version_no,created_at").eq("trip_id", id).order("version_no", { ascending: false }).limit(1).maybeSingle(),
     ]);
@@ -147,7 +147,7 @@ function TripPage() {
         <div className="dashboard-section-heading"><div><span className="dashboard-kicker">VOTRE COLLECTION</span><h2>Les envies du voyage</h2><p>Les lieux que vous avez envie de découvrir ensemble.</p></div><Link href={`/trip/${id}/envies`} className="dashboard-text-link">Voir toutes les envies ↗</Link></div>
         {activities.length ? (
           <div className="dashboard-wishes-grid">
-            {activities.map((a) => <Link key={a.id} href={`/trip/${id}/envies`} className="dashboard-wish-card">
+            {activities.slice(0, 3).map((a) => <Link key={a.id} href={`/trip/${id}/envies`} className="dashboard-wish-card">
               <PlaceThumbnail name={a.name} place={a.place} city={a.city} category={a.category} />
               <div><h3>{a.name}</h3><p>{[a.city, a.place].filter(Boolean).join(" · ") || "À découvrir"}</p></div>
               <span className="dashboard-wish-arrow">↗</span>
