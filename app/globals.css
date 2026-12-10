@@ -648,3 +648,68 @@ main > h1::after, .wave-title::after {
   .dashboard-assistant-content span { padding:12px 10px; font-size:12px; }
   .dashboard-assistant-send { width:44px; height:48px; font-size:21px; }
 }
+
+
+/* Ajustements de fidélité à la maquette de référence : pleine largeur, illustration et proportions. */
+html, body { width:100%; max-width:100%; overflow-x:hidden; }
+.site-header { width:100%; min-height:98px; }
+.site-header-inner { width:100%; max-width:none; min-height:98px; padding:10px clamp(18px,2.4vw,38px); }
+.site-brand-torii { width:82px; height:66px; }
+.site-brand small { display:block; }
+.site-trip-nav { margin-inline:auto; }
+.site-trip-nav a { min-height:60px; padding-inline:clamp(12px,2vw,28px); font-size:18px; }
+.site-trips-link { font-size:16px; }
+.trip-dashboard { display:block; width:100%; max-width:none; margin:0; padding:0 clamp(18px,2.4vw,38px) 28px; }
+.dashboard-banner { width:calc(100% + clamp(36px,4.8vw,76px)); min-height:350px; margin:0 calc(clamp(18px,2.4vw,38px) * -1) 28px; border-radius:0; }
+.dashboard-banner-art { position:absolute; inset:0; overflow:hidden; background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,242,224,.08)); }
+.japan-hero-svg { display:block; width:100%; height:100%; min-height:350px; }
+.dashboard-banner:after { background:linear-gradient(90deg,rgba(255,239,231,.12),rgba(255,255,255,.28) 40%,rgba(255,244,232,.12)); }
+.dashboard-banner-copy { position:relative; z-index:2; max-width:900px; margin-left:clamp(100px,18vw,260px); padding:26px 24px 70px; }
+.dashboard-banner-copy p { font-size:22px; }
+.dashboard-banner-copy h1 { font-size:clamp(34px,3.8vw,54px); }
+.dashboard-banner-copy h2 { font-size:clamp(20px,2.1vw,30px); }
+.dashboard-banner-kirby { z-index:3; left:clamp(24px,5vw,86px); bottom:8px; }
+.dashboard-banner-kirby svg { width:clamp(170px,16vw,245px); height:auto; }
+.dashboard-main-grid { grid-template-columns:minmax(0,.82fr) minmax(0,1.25fr); gap:20px; }
+.dashboard-trip-card,.dashboard-wishes-panel { min-height:284px; padding:20px 22px; }
+.dashboard-trip-card h2,.dashboard-panel-heading h2 { font-size:29px; }
+.dashboard-trip-card-content { grid-template-columns:minmax(180px,.9fr) minmax(190px,1fr); gap:20px; }
+.dashboard-trip-photo { min-height:190px; }
+.dashboard-wishes-row { grid-template-columns:repeat(3,minmax(0,1fr)) minmax(130px,.9fr); }
+.dashboard-wish-image { height:130px; }
+.dashboard-wish-tile strong { font-size:15px; }
+.dashboard-add-wish { min-height:195px; font-size:16px; }
+.dashboard-assistant { max-width:1185px; min-height:142px; margin-top:27px; padding:10px 24px; }
+.dashboard-assistant-kirby svg { width:130px; height:auto; }
+.dashboard-assistant-content strong { font-size:17px; }
+.dashboard-assistant-content span { min-height:64px; display:flex; align-items:center; font-size:16px; }
+.dashboard-assistant-send { width:96px; height:72px; font-size:32px; }
+.dashboard-management { max-width:1185px; }
+@media(max-width:1050px) {
+  .site-header { min-height:unset; }
+  .site-header-inner { min-height:unset; }
+  .site-trip-nav a { min-height:48px; }
+  .dashboard-main-grid { grid-template-columns:1fr; }
+  .dashboard-trip-card,.dashboard-wishes-panel { min-height:unset; }
+  .dashboard-banner-copy { margin-left:120px; }
+}
+@media(max-width:680px) {
+  .site-header-inner { padding:8px 12px; }
+  .site-brand-torii { width:48px; height:42px; }
+  .site-brand small { display:none; }
+  .site-trip-nav a { min-height:40px; }
+  .trip-dashboard { padding-inline:12px; }
+  .dashboard-banner { width:calc(100% + 24px); margin-inline:-12px; min-height:290px; }
+  .japan-hero-svg { min-height:290px; }
+  .dashboard-banner-copy { margin:0; padding:20px 12px 100px 100px; }
+  .dashboard-banner-copy h1 { font-size:30px; }
+  .dashboard-banner-copy h2 { font-size:18px; }
+  .dashboard-banner-kirby { left:6px; bottom:0; }
+  .dashboard-banner-kirby svg { width:112px; }
+  .dashboard-trip-card-content { grid-template-columns:110px minmax(0,1fr); }
+  .dashboard-wishes-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .dashboard-wish-tile:nth-child(3) { display:none; }
+  .dashboard-assistant { min-height:unset; }
+  .dashboard-assistant-kirby svg { width:72px; }
+  .dashboard-assistant-send { width:46px; height:48px; }
+}
