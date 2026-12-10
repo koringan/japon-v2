@@ -194,7 +194,7 @@ function Envies() {
             ) : (
               <>
                 <div className="flex min-w-0 items-start gap-3">
-                  <PlaceThumbnail name={a.name} place={a.place} city={a.city} category={a.category} />
+                  <PlaceThumbnail name={a.name} place={a.place} city={a.city} category={a.category} size={104} />
                   <div className="min-w-0 flex-1">
                     <h2 className="break-words text-lg leading-snug">{a.name}</h2>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">

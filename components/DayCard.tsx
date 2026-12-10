@@ -1,5 +1,6 @@
 import { MapPin, Footprints, Train, Sunrise, Sun, Sunset, Moon, type LucideIcon } from "lucide-react";
 import { CategoryBadge, catStyle } from "@/components/CategoryBadge";
+import PlaceThumbnail from "@/components/PlaceThumbnail";
 import { STATUSES, label } from "@/lib/activities";
 import { mapsSearchUrl, mapsTransitUrl, placeQuery, type Place } from "@/lib/maps";
 
@@ -70,9 +71,13 @@ export default function DayCard(props: {
                 <span className="absolute -left-[33px] top-6 h-3.5 w-3.5 rounded-full border-2 border-white" style={{ background: cs.fg }} />
                 <div className="flex gap-3 py-2">
                   <div className="polaroid" style={{ transform: `rotate(${n % 2 ? 2 : -2}deg)` }}>
-                    <div className="grid h-16 w-20 place-items-center" style={{ background: cs.bg }}>
-                      <CategoryBadge category={cat} size={40} />
-                    </div>
+                    {a ? (
+                      <PlaceThumbnail name={a.name} place={a.place} city={a.city ?? city} category={a.category ?? cat ?? "culture"} size={84} />
+                    ) : (
+                      <div className="grid h-16 w-20 place-items-center" style={{ background: cs.bg }}>
+                        <CategoryBadge category={cat} size={40} />
+                      </div>
+                    )}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 text-xs text-stone-500"><SlotIcon size={14} />{slotName}</p>
