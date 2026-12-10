@@ -871,8 +871,8 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   0%,12% { transform:translate(34px,105px) rotate(-5deg) scale(1); opacity:1; }
   18% { transform:translate(39px,102px) rotate(5deg) scale(1.05); }
   34% { transform:translate(57px,103px) rotate(-8deg) scale(.9); }
-  48% { transform:translate(78px,108px) rotate(12deg) scale(.65); }
-  62%,68% { transform:translate(104px,111px) rotate(20deg) scale(.08); opacity:0; }
+  48% { transform:translate(101px,108px) rotate(12deg) scale(.65); }
+  62%,68% { transform:translate(135px,111px) rotate(20deg) scale(.08); opacity:0; }
   69%,100% { transform:translate(34px,105px) scale(.08); opacity:0; }
 }
 @keyframes kirby-sushi-breathe {
