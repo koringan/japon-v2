@@ -47,7 +47,7 @@ export default function DayCard(props: {
         </p>
       )}
 
-      <section className="card space-y-4 border border-stone-300 p-5">
+      <section className="scrapbook-day-card card space-y-4 border border-stone-300 p-5">
         <header className="flex items-end justify-between gap-3">
           <div>
             <p className="hand text-lg leading-none text-red-800">Jour {index}</p>

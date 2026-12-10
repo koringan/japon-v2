@@ -164,7 +164,7 @@ function Envies() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+    <main className="scrapbook-page scrapbook-wishes mx-auto w-full max-w-7xl space-y-6 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
       <Link href={`/trip/${id}`} className="text-sm underline">Retour au voyage</Link>
       <div className="flex items-center justify-between gap-3"><div><p className="hand mb-1 text-lg text-red-800">旅のアイデア · Carnet d’idées</p><h1 className="trip-page-title">Nos envies <span className="font-sans text-base font-medium text-stone-500">({activities.length})</span></h1></div><Kirby outfit="heart" className="hidden w-16 sm:block" /></div>
       <AssistantPanel tripId={id} onDraft={openDraft} onChanged={load} />

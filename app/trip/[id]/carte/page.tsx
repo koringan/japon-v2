@@ -205,7 +205,7 @@ function Carte() {
   ];
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+    <main className="scrapbook-page scrapbook-map mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
       <Link href={`/trip/${id}`} className="text-sm underline">Retour au voyage</Link>
       <div className="flex items-center justify-between gap-3"><div><p className="hand mb-1 text-lg text-red-800">場所 · Les lieux du voyage</p><h1 className="trip-page-title">Carte</h1></div><span aria-hidden className="hidden text-4xl text-red-800/30 sm:block">鳥居</span></div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

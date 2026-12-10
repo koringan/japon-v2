@@ -221,7 +221,7 @@ function Programme() {
   const removed = onlyA.filter((a) => !onlyB.some((b) => b.title === a.title));
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+    <main className="scrapbook-page scrapbook-programme mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
       <Link href={`/trip/${id}`} className="text-sm underline">Retour au voyage</Link>
       <div className="flex items-center justify-between gap-3"><div><p className="hand mb-1 text-lg text-red-800">旅のしおり · Carnet de route</p><h1 className="trip-page-title">Programme</h1></div></div>
       <section className="trip-panel space-y-3 p-4 sm:p-5">

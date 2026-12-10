@@ -791,3 +791,45 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
  .dashboard-assistant-content span { font-size:11px; }
  .dashboard-assistant-send { padding:10px 12px; font-size:11px; }
 }
+
+
+/* === Direction artistique commune des pages intérieures === */
+.scrapbook-page { position:relative; isolation:isolate; }
+.scrapbook-page::before { content:""; position:absolute; z-index:-1; pointer-events:none; top:0; right:1rem; width:150px; height:90px; opacity:.34; background:radial-gradient(ellipse at 30% 30%,#f4b8c5 0 3px,transparent 4px),radial-gradient(ellipse at 65% 65%,#f4b8c5 0 3px,transparent 4px); background-size:34px 30px; mask-image:linear-gradient(135deg,#000,transparent 80%); }
+.scrapbook-page > a:first-child { display:inline-flex; align-items:center; gap:.4rem; color:#8f4b5e; font-weight:600; text-decoration:none; border-bottom:1px dashed #d9aab6; padding-bottom:2px; }
+.scrapbook-page > div:first-of-type { position:relative; }
+.scrapbook-page .trip-page-title { font-size:clamp(2rem,4vw,2.8rem); color:#342b2b; letter-spacing:-.025em; }
+.scrapbook-page .trip-page-title::after { content:""; display:block; width:64px; height:7px; margin-top:9px; background:repeating-linear-gradient(90deg,#d97896 0 10px,transparent 10px 15px); border-radius:9px; opacity:.75; }
+.scrapbook-wishes article { position:relative; overflow:hidden; border:1px solid #ead8d5; border-radius:20px; background:linear-gradient(145deg,#fffefa 0%,#fff8f8 100%); box-shadow:0 3px 0 #eadfc8,0 8px 22px rgb(74 55 48 / .045); transition:transform .2s,box-shadow .2s; }
+.scrapbook-wishes article:hover { transform:translateY(-3px); box-shadow:0 5px 0 #eadfc8,0 12px 26px rgb(74 55 48 / .09); }
+.scrapbook-wishes article > div:first-child { align-items:center; }
+.scrapbook-wishes article h2 { font-size:1.12rem; color:#352c2a; }
+.scrapbook-wishes article .chip { border:1px solid #f0e2dc; }
+.scrapbook-wishes article details { border-radius:13px; background:#fff4f5; padding:.65rem .8rem; }
+.scrapbook-wishes article details summary { color:#8a4058; font-weight:600; }
+.scrapbook-wishes article input { min-width:0; }
+.scrapbook-wishes > button { border-radius:999px; padding:.7rem 1.2rem; }
+.scrapbook-assistant { position:relative; overflow:hidden; border:1px solid #edcbd3; border-radius:22px; background:linear-gradient(120deg,#fff7f6 0%,#fffdf7 58%,#f6f0fb 100%); box-shadow:0 4px 0 #f1dce0; }
+.scrapbook-assistant::after { content:"✿"; position:absolute; right:18px; top:8px; color:#e7a5b7; opacity:.35; font-size:2.5rem; pointer-events:none; }
+.scrapbook-assistant textarea { border:1px solid #e8cbd0; border-radius:15px; background:#fffefa; }
+.scrapbook-assistant label { color:#754354; }
+.scrapbook-programme .trip-panel,.scrapbook-programme .trip-card { border:1px solid #ead8d5; border-radius:20px; background:linear-gradient(145deg,#fffefa,#fff8f7); box-shadow:0 3px 0 #eadfc8; }
+.scrapbook-day-card { border:1px solid #ead8d5 !important; border-radius:22px !important; background:linear-gradient(145deg,#fffefa 0%,#fff9f5 100%) !important; box-shadow:0 4px 0 #eadfc8,0 10px 24px rgb(74 55 48 / .045) !important; }
+.scrapbook-day-card > header { padding-bottom:.8rem; border-bottom:1px dashed #e6c9c8; }
+.scrapbook-day-card .polaroid { border:1px solid #e8d9cb; border-radius:5px; box-shadow:0 3px 8px rgb(58 43 35 / .12); }
+.scrapbook-day-card ol { border-color:#e8bdc9; }
+.scrapbook-day-card ol > li { padding:.2rem 0; }
+.scrapbook-map #map, .scrapbook-map [class*="h-[55vh]"] { border:7px solid #fffdf8; outline:1px solid #e8d8c8; border-radius:20px; box-shadow:0 4px 0 #eadfc8,0 12px 28px rgb(74 55 48 / .08); }
+.scrapbook-map ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:.8rem; }
+.scrapbook-map ul li { border:1px solid #ead8d5; border-radius:16px; background:linear-gradient(145deg,#fffefa,#fff8f7); padding:1rem; box-shadow:0 3px 0 #eadfc8; }
+.scrapbook-map select { border-radius:999px; border-color:#e5c9cc; background-color:#fffdf8; }
+.scrapbook-nav { border-color:#e8c5cc !important; background:#fffaf8ee !important; }
+.scrapbook-nav .trip-nav-link { border-radius:14px; transition:background .18s,transform .18s,color .18s; }
+.scrapbook-nav .trip-nav-link[aria-current="page"] { background:linear-gradient(135deg,#f9dce4,#fcefe9); color:#8a2b4a; box-shadow:inset 0 0 0 1px #edc5d0; }
+@media(max-width:639px) {
+ .scrapbook-page::before { right:.5rem; width:90px; height:60px; opacity:.22; }
+ .scrapbook-wishes article { padding:1rem; }
+ .scrapbook-day-card { padding:1rem !important; }
+ .scrapbook-map [class*="h-[55vh]"] { min-height:340px; }
+}
+@media(prefers-reduced-motion:reduce) { .scrapbook-wishes article:hover { transform:none; } }
