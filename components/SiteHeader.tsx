@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import Kirby from "@/components/Kirby";
 import ToriiMark from "@/components/ToriiMark";
 
 export default function SiteHeader() {
