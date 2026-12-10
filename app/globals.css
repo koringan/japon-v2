@@ -713,3 +713,81 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   .dashboard-assistant-kirby svg { width:72px; }
   .dashboard-assistant-send { width:46px; height:48px; }
 }
+
+
+/* Maquette Accueil — composition rose pastel, Fuji, cartes et barre Kirby */
+.trip-dashboard { max-width:1536px; margin:0 auto; padding:0 26px 26px; background:linear-gradient(180deg,#fff8f8 0%,#fffaf4 72%,#f6f7ff 100%); color:#281a3e; }
+.dashboard-banner { min-height:365px; margin:0 -26px 0; border-radius:0 0 28px 28px; overflow:hidden; }
+.dashboard-banner-art { filter:saturate(1.16) brightness(1.06); }
+.dashboard-banner:after { background:linear-gradient(90deg,rgba(255,191,211,.10),rgba(255,255,255,.16) 44%,rgba(255,221,226,.06)); }
+.dashboard-banner-copy { max-width:850px; margin:0 auto; padding:36px 24px 24px; transform:translateX(54px); }
+.dashboard-banner-copy p { color:#fff; font-size:22px; text-shadow:0 2px 6px #8b5a8b; }
+.dashboard-banner-copy h1 { display:inline-block; margin-top:8px; border-radius:28px; background:rgba(255,250,255,.88); padding:7px 26px 12px; color:#26163d; font-size:clamp(38px,4.6vw,66px); line-height:1.12; text-shadow:0 2px 0 #fff; box-shadow:0 7px 24px #53365b24; }
+.dashboard-banner-copy h2 { display:table; margin:14px auto 0; border:2px solid #f6c2d1; border-radius:999px; background:#fff8ff; padding:9px 24px; color:#3b254c; font-size:clamp(17px,2vw,24px); }
+.dashboard-banner-date { display:inline-block; margin-top:12px; border:1px solid #f1bdcc; border-radius:999px; background:#fff8ff; padding:9px 20px; color:#382244; font-weight:700; }
+.dashboard-banner-kirby { left:clamp(24px,6vw,92px); bottom:8px; animation:dashboard-kirby-bob 2s ease-in-out infinite; }
+.dashboard-banner-kirby svg { width:clamp(185px,18vw,265px); filter:drop-shadow(0 8px 4px #412a442e); }
+.dashboard-main-grid { grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:22px; margin-top:-1px; }
+.dashboard-trip-card,.dashboard-wishes-panel { min-height:350px; border:2px solid #f5d0dc; border-radius:26px; background:linear-gradient(145deg,#fff0f4,#fffafd); box-shadow:0 5px 0 #f7dce5,0 12px 25px #9b617015; padding:20px 22px; }
+.dashboard-trip-card h2,.dashboard-panel-heading h2 { color:#291a3c; font-size:30px; }
+.dashboard-trip-card-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.dashboard-trip-card-heading h2 { display:flex; align-items:center; gap:10px; }
+.dashboard-trip-card-heading h2 span,.dashboard-panel-heading h2 span { color:#f4a53a; font-size:32px; }
+.dashboard-program-button { margin:0; border:1px solid #ef8ca9; background:#fff6fa; padding:10px 15px; color:#4c2940; font-size:14px; white-space:nowrap; }
+.dashboard-trip-card-content { grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); gap:18px; margin-top:12px; }
+.dashboard-trip-photo { min-height:175px; border:4px solid white; border-radius:16px; box-shadow:0 3px 12px #63405b22; }
+.dashboard-trip-details { gap:12px; font-size:16px; }
+.dashboard-trip-progress { display:flex; align-items:center; gap:12px; margin-top:10px; color:#a7466b; font-size:16px; }
+.dashboard-trip-progress strong { flex:none; }
+.dashboard-trip-progress b { display:block; font-size:29px; line-height:1.05; }
+.dashboard-trip-progress>div { height:25px; flex:1; overflow:hidden; border-radius:99px; background:#f6dce6; }
+.dashboard-trip-progress>div span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#f18cac,#e84f83); }
+.dashboard-trip-progress>svg { flex:none; }
+.dashboard-wishes-panel { border-color:#f5e0c4; background:linear-gradient(145deg,#fff7e8,#fffdf8); box-shadow:0 5px 0 #f6e8d4,0 12px 25px #9b785015; }
+.dashboard-panel-heading { margin-bottom:14px; }
+.dashboard-panel-heading>a { border:1px solid #f2c99b; border-radius:999px; background:#fffaf0; padding:9px 14px; color:#583a3a; font-size:13px; }
+.dashboard-wishes-row { grid-template-columns:repeat(3,minmax(0,1fr)) minmax(112px,.88fr); gap:10px; }
+.dashboard-wish-tile { border:2px solid #f7e1d7; border-radius:17px; background:#fffaf8; padding:7px; }
+.dashboard-wish-image { height:140px; border-radius:12px; }
+.dashboard-wish-tile strong { color:#34223e; font-size:14px; white-space:normal; line-height:1.25; }
+.dashboard-wish-tile small { margin-top:3px; }
+.dashboard-add-wish { min-height:205px; border:2px dashed #f0a8bf; background:#fff5f8; color:#e34f80; font-size:16px; font-weight:700; }
+.dashboard-add-wish span { font-size:52px; }
+.dashboard-assistant { position:relative; max-width:none; min-height:125px; margin:34px 0 0; border:2px solid #f2a9bf; border-radius:25px; background:linear-gradient(100deg,#fff0f4,#fffaf5 55%,#fff0f4); box-shadow:0 5px 0 #f7d8e1; padding:12px 26px; }
+.dashboard-assistant-kirby svg { width:145px; }
+.dashboard-assistant-content { gap:5px; }
+.dashboard-assistant-content strong { border:0; background:transparent; padding:0; color:#342044; font-family:var(--font-serif); font-size:27px; }
+.dashboard-assistant-content span { border:0; background:transparent; padding:0; color:#46394a; font-size:15px; }
+.dashboard-assistant-send { width:auto; height:auto; border-radius:999px; background:#f05c8b; padding:15px 25px; font-size:15px; font-weight:700; white-space:nowrap; }
+.dashboard-assistant-send b { margin-left:8px; }
+.dashboard-management { margin-top:26px; }
+@media(max-width:1050px) {
+ .dashboard-main-grid { grid-template-columns:1fr; }
+ .dashboard-trip-card,.dashboard-wishes-panel { min-height:unset; }
+ .dashboard-wishes-row { grid-template-columns:repeat(3,minmax(0,1fr)) minmax(120px,.8fr); }
+}
+@media(max-width:680px) {
+ .trip-dashboard { padding:0 12px 20px; }
+ .dashboard-banner { width:calc(100% + 24px); margin:0 -12px; min-height:310px; }
+ .dashboard-banner-copy { transform:none; padding:22px 10px 110px 88px; }
+ .dashboard-banner-copy h1 { font-size:30px; padding:7px 12px; }
+ .dashboard-banner-copy h2 { font-size:16px; padding:7px 12px; }
+ .dashboard-banner-kirby { left:2px; bottom:0; }
+ .dashboard-banner-kirby svg { width:118px; }
+ .dashboard-trip-card-heading { align-items:flex-start; flex-direction:column; }
+ .dashboard-trip-card-content { grid-template-columns:110px minmax(0,1fr); gap:12px; }
+ .dashboard-trip-photo { min-height:145px; }
+ .dashboard-trip-details { font-size:13px; }
+ .dashboard-trip-progress { gap:7px; }
+ .dashboard-trip-progress b { font-size:23px; }
+ .dashboard-trip-progress>svg { width:48px; }
+ .dashboard-wishes-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .dashboard-wish-tile:nth-child(3) { display:flex; }
+ .dashboard-wish-image { height:118px; }
+ .dashboard-add-wish { min-height:150px; }
+ .dashboard-assistant { gap:8px; padding:10px; }
+ .dashboard-assistant-kirby svg { width:75px; }
+ .dashboard-assistant-content strong { font-size:17px; }
+ .dashboard-assistant-content span { font-size:11px; }
+ .dashboard-assistant-send { padding:10px 12px; font-size:11px; }
+}
