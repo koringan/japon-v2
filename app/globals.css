@@ -552,3 +552,99 @@ main > h1::after, .wave-title::after {
   .dashboard-kirby svg { width: 82px; }
   .dashboard-hero-bottom { font-size: .53rem; }
 }
+
+
+/* Tableau de bord — reprise de la maquette illustrée, avec une vraie hiérarchie visuelle. */
+.site-header { background:rgba(255,250,244,.96); backdrop-filter:blur(12px); }
+.site-header-inner { width:100%; min-height:82px; margin:auto; padding:10px clamp(16px,2.4vw,36px); display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.site-brand { display:flex; align-items:center; gap:14px; min-width:0; color:#17213f; }
+.site-brand-torii { width:72px; height:58px; flex:none; }
+.site-brand strong { display:block; font-family:"Zen Kurenaido",cursive; font-size:clamp(22px,2.5vw,34px); line-height:1.05; white-space:nowrap; }
+.site-brand small { display:none; color:#8d7772; font-size:9px; letter-spacing:.16em; }
+.site-trip-nav { display:flex; align-items:center; justify-content:center; gap:clamp(4px,1.4vw,22px); }
+.site-trip-nav a { display:flex; align-items:center; gap:9px; border-radius:18px; padding:13px clamp(10px,1.7vw,25px); color:#34354b; font-size:17px; font-weight:600; white-space:nowrap; }
+.site-trip-nav a.active { background:#ffd3dc; color:#7e263e; }
+.site-trip-nav a:hover,.site-trips-link:hover { background:#ffe9ed; }
+.site-trips-link { display:flex; align-items:center; gap:9px; border-radius:999px; padding:10px 14px; color:#36364c; font-weight:600; white-space:nowrap; }
+.site-people-icon { font-size:22px; }
+.site-trips-link b { color:#8d5265; }
+.trip-dashboard { width:100%; max-width:none; padding:0 clamp(16px,2.5vw,38px) 32px; color:#171e3c; }
+.dashboard-banner { position:relative; isolation:isolate; min-height:345px; margin:0 calc(clamp(16px,2.5vw,38px) * -1) 28px; overflow:hidden; display:grid; place-items:center; background:#9bc8f5; }
+.dashboard-banner-art { position:absolute; inset:0; z-index:-2; background:linear-gradient(180deg,rgba(117,180,244,.04),rgba(255,242,224,.08)),url("https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=2200&q=90") center 48%/cover; }
+.dashboard-banner:after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgba(255,226,229,.16),rgba(255,255,255,.25) 35%,rgba(255,244,232,.12)); }
+.dashboard-banner-copy { max-width:900px; padding:30px 24px; text-align:center; color:#101b40; text-shadow:0 1px 0 rgba(255,255,255,.65); }
+.dashboard-banner-copy p { font-family:"Zen Kurenaido",cursive; font-size:20px; font-weight:700; }
+.dashboard-banner-copy h1 { margin-top:4px; font-family:"Zen Kurenaido",cursive; font-size:clamp(30px,4vw,52px); line-height:1.15; }
+.dashboard-banner-copy h2 { margin-top:8px; font-family:"Zen Kurenaido",cursive; font-size:clamp(19px,2.4vw,29px); }
+.dashboard-banner-flourish { display:block; width:100px; height:8px; margin:24px auto 0; border-radius:99px; background:#f47f9e; }
+.dashboard-banner-kirby { position:absolute; left:clamp(18px,5vw,76px); bottom:8px; filter:drop-shadow(0 10px 8px rgba(65,40,60,.18)); transform:rotate(-5deg); animation:dashboard-kirby-bob 2.8s ease-in-out infinite; }
+@keyframes dashboard-kirby-bob { 0%,100%{transform:translateY(0) rotate(-5deg)} 50%{transform:translateY(-9px) rotate(-2deg)} }
+.dashboard-banner-japan { position:absolute; right:22px; bottom:14px; color:#fff; font-size:11px; font-weight:700; letter-spacing:.18em; text-shadow:0 1px 5px #30445e; }
+.dashboard-main-grid { display:grid; grid-template-columns:minmax(380px,.82fr) minmax(0,1.25fr); gap:20px; align-items:stretch; }
+.dashboard-trip-card,.dashboard-wishes-panel,.dashboard-assistant { border:1px solid #f0d4cf; border-radius:24px; background:rgba(255,253,250,.94); box-shadow:0 4px 16px rgba(111,67,61,.08); }
+.dashboard-trip-card,.dashboard-wishes-panel { padding:20px 22px; }
+.dashboard-trip-card h2,.dashboard-panel-heading h2 { display:flex; align-items:center; gap:12px; font-family:"Zen Kurenaido",cursive; font-size:27px; color:#101b3c; }
+.dashboard-trip-card h2 span,.dashboard-panel-heading h2 span { color:#ffb21f; font-size:32px; }
+.dashboard-trip-card-content { display:grid; grid-template-columns:minmax(140px,.9fr) minmax(180px,1fr); align-items:center; gap:20px; margin-top:16px; }
+.dashboard-trip-photo { min-height:182px; border-radius:18px; background:url("https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=700&q=85") center/cover; }
+.dashboard-trip-details { display:grid; gap:13px; font-size:17px; color:#17213f; }
+.dashboard-trip-details p { display:flex; align-items:center; gap:10px; }
+.dashboard-trip-details p span { color:#62647f; font-size:20px; }
+.dashboard-departure { color:#a94e66; font-size:13px; }
+.dashboard-program-button { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:7px; border-radius:999px; background:#ffd0da; padding:12px 18px; color:#4a1726; font-weight:700; }
+.dashboard-program-button:hover { background:#ffbacb; transform:translateY(-1px); }
+.dashboard-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.dashboard-panel-heading>a { color:#ed5578; font-weight:600; white-space:nowrap; }
+.dashboard-wishes-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(110px,.9fr); gap:12px; }
+.dashboard-wish-tile { min-width:0; display:flex; flex-direction:column; align-items:center; border:1px solid #f5dfdf; border-radius:17px; background:#fffaf8; padding:8px; text-align:center; }
+.dashboard-wish-image { width:100%; height:124px; overflow:hidden; border-radius:12px; }
+.dashboard-wish-image>div { width:100%!important; height:100%!important; }
+.dashboard-wish-image>div>div { width:100%!important; height:100%!important; }
+.dashboard-wish-image img { width:100%!important; height:100%!important; object-fit:cover; }
+.dashboard-wish-tile strong { width:100%; margin-top:7px; overflow:hidden; font-size:14px; text-overflow:ellipsis; white-space:nowrap; }
+.dashboard-wish-tile small { color:#77758a; font-size:11px; }
+.dashboard-add-wish { min-height:190px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border:2px dashed #f3a5b6; border-radius:17px; color:#e34f75; text-align:center; font-size:14px; }
+.dashboard-add-wish span { font-size:38px; line-height:1; }
+.dashboard-empty-note { margin-top:10px; color:#81778a; font-size:13px; }
+.dashboard-assistant { display:flex; align-items:center; gap:18px; max-width:1180px; margin:26px 0 0; padding:12px 22px; }
+.dashboard-assistant-kirby { flex:none; align-self:flex-end; margin-bottom:-5px; }
+.dashboard-assistant-content { display:flex; flex:1; flex-direction:column; gap:10px; min-width:0; }
+.dashboard-assistant-content strong { align-self:flex-start; border:2px solid #d9cbd5; border-radius:22px; background:#fff; padding:9px 16px; color:#18213d; }
+.dashboard-assistant-content span { border:1px solid #e3d3d5; border-radius:13px; background:#fff; padding:17px 20px; color:#898397; }
+.dashboard-assistant-send { display:grid; width:72px; height:64px; flex:none; place-items:center; border-radius:15px; background:#f56d91; color:#fff; font-size:30px; }
+.dashboard-assistant:hover { border-color:#efaabb; box-shadow:0 7px 22px rgba(111,67,61,.12); }
+.dashboard-management { margin-top:34px; border-top:1px solid #ead8d1; padding-top:14px; color:#70666a; }
+.dashboard-management summary { cursor:pointer; font-size:13px; font-weight:600; }
+.dashboard-management[open] { display:grid; gap:16px; }
+@media(max-width:1050px) {
+  .site-header-inner { flex-wrap:wrap; }
+  .site-trip-nav { order:3; width:100%; justify-content:center; }
+  .dashboard-main-grid { grid-template-columns:1fr; }
+  .dashboard-wishes-row { grid-template-columns:repeat(3,minmax(0,1fr)) minmax(110px,.7fr); }
+}
+@media(max-width:680px) {
+  .site-header-inner { min-height:68px; gap:8px; }
+  .site-brand-torii { width:48px; height:42px; }
+  .site-brand strong { font-size:21px; }
+  .site-trips-link { padding:7px 9px; font-size:12px; }
+  .site-trip-nav { gap:2px; overflow-x:auto; justify-content:flex-start; }
+  .site-trip-nav a { gap:5px; padding:9px 10px; font-size:13px; }
+  .site-trip-nav a span { display:inline; }
+  .dashboard-banner { min-height:300px; }
+  .dashboard-banner-copy { padding:22px 18px 100px; }
+  .dashboard-banner-kirby { left:12px; bottom:0; }
+  .dashboard-banner-kirby svg { width:112px; }
+  .dashboard-main-grid { grid-template-columns:minmax(0,1fr); }
+  .dashboard-trip-card,.dashboard-wishes-panel { padding:16px; }
+  .dashboard-trip-card-content { grid-template-columns:110px minmax(0,1fr); gap:12px; }
+  .dashboard-trip-photo { min-height:145px; }
+  .dashboard-trip-details { gap:9px; font-size:14px; }
+  .dashboard-wishes-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .dashboard-wish-tile:nth-child(3) { display:none; }
+  .dashboard-add-wish { min-height:150px; }
+  .dashboard-assistant { gap:10px; padding:10px; }
+  .dashboard-assistant-kirby svg { width:72px; }
+  .dashboard-assistant-content strong { font-size:12px; padding:7px 10px; }
+  .dashboard-assistant-content span { padding:12px 10px; font-size:12px; }
+  .dashboard-assistant-send { width:44px; height:48px; font-size:21px; }
+}
