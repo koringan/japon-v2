@@ -2,25 +2,27 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { supabase, ensureSession, friendlyError, input } from "@/lib/supabase";
+import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import Kirby from "@/components/Kirby";
 import Waves from "@/components/Waves";
 
 // [position %, délai s, taille px, durée s]
 const PETALS = [[6, 0, 12, 14], [18, 4, 9, 17], [31, 2, 14, 15], [47, 7, 10, 18], [60, 1, 13, 16], [72, 5, 9, 14], [84, 3, 12, 19], [93, 8, 10, 15]];
+const KANJI = ["一", "二", "三"];
 
 type Trip = { id: string; name: string; start_date: string | null; end_date: string | null };
 
 const STEPS = [
-  ["一", "Chacun ajoute ses envies", "Temples, restaurants, quartiers secrets… chacun partage ce qui lui fait envie et vote pour ses incontournables."],
-  ["二", "Kirby compose le voyage", "L’IA organise vos idées jour par jour, rapproche les lieux par quartier et trouve un équilibre pour tout le monde."],
-  ["三", "Vous ajustez ensemble", "Discutez, modifiez le programme et retrouvez vos étapes sur la carte. Tout le monde voit les changements."],
+  ["01", "Chacun propose", "Lieux, restaurants, expériences : chaque participant ajoute ses envies, colle un lien ou décrit ce qu’il cherche. Priorités et votes révèlent ce qui compte pour tous."],
+  ["02", "L’IA compose", "Un programme jour par jour, regroupé par quartier, qui répartit équitablement les envies indispensables de chacun et signale les désaccords."],
+  ["03", "Ajuster, puis partir", "Échanges avec l’assistant, comparaison des versions, carte et trajets à pied. Tout est synchronisé en direct entre les participants."],
 ] as const;
 
-const INSPIRATIONS = [
-  { title: "Tokyo", subtitle: "L’énergie de la ville", image: "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=900&q=85", tag: "Vibrante" },
-  { title: "Kyoto", subtitle: "Le Japon traditionnel", image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=85", tag: "Culture" },
-  { title: "Mont Fuji", subtitle: "Une parenthèse nature", image: "https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=900&q=85", tag: "Évasion" },
+const FEATURES = [
+  ["Envies et votes", "Une bibliothèque commune avec priorités personnelles, commentaires et import depuis un lien."],
+  ["Programme équitable", "Un indicateur montre la part des envies indispensables retenues pour chaque participant."],
+  ["Carte et trajets", "Positions vérifiables sur OpenStreetMap, temps de marche calculés plutôt qu’inventés."],
+  ["Assistant", "Une demande en langage naturel, une proposition à confirmer : rien ne change sans accord."],
 ] as const;
 
 export default function Home() {
@@ -63,115 +65,96 @@ export default function Home() {
   }
 
   return (
-    <main className="home-page">
-      <section className="home-hero">
-        <div aria-hidden className="home-petals">
+    <main>
+      <section className="seigaiha relative overflow-hidden">
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           {PETALS.map(([left, delay, size, dur]) => (
             <span key={left} className="petal" style={{ left: `${left}%`, width: size, height: size, animationDelay: `${delay}s`, animationDuration: `${dur}s` }} />
           ))}
         </div>
-        <div className="home-hero-photo" aria-hidden="true" />
-        <div className="home-hero-shade" />
-        <div className="home-hero-inner">
-          <div className="home-hero-copy rise">
-            <span className="home-eyebrow"><span /> 旅のしおり · VOTRE CARNET DE VOYAGE</span>
-            <h1>Le Japon vous attend.<br /><em>Rêvez-le ensemble.</em></h1>
-            <p>Vos envies, vos découvertes et un soupçon de magie : préparez un voyage qui vous ressemble, tous ensemble.</p>
+        <div className="mx-auto grid max-w-5xl items-center gap-10 px-6 py-14 sm:py-20 md:grid-cols-[1.15fr_1fr]">
+          <div className="rise">
+            <p className="mb-3 text-sm font-medium tracking-[0.18em] text-red-800">VOYAGER À PLUSIEURS, SANS PRISE DE TÊTE</p>
+            <h1 className="text-4xl sm:text-5xl">Préparez ensemble votre voyage au Japon</h1>
+            <p className="mt-5 max-w-md text-lg text-stone-700">
+              Chacun propose ses envies, l’IA compose un programme équilibré, la carte et les trajets à pied font le reste.
+            </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <a href="#creer" className="home-primary">Créer mon voyage <span aria-hidden>↗</span></a>
-              <a href="#comment" className="home-secondary">Découvrir le concept</a>
+              <a href="#creer" className={button}>Créer un voyage</a>
+              <a href="#comment" className="btn-ghost">Comment ça marche</a>
             </div>
-            <div className="home-trust"><span>✿</span> Gratuit · Collaboratif · Pensé pour le Japon</div>
+            <p className="mt-4 text-sm text-stone-500">Gratuit, sans compte : les proches rejoignent avec un simple lien.</p>
           </div>
-          <div className="home-hero-mascot rise rise-2">
-            <div className="home-sticker"><span>こんにちは !</span><Kirby outfit="traveler" className="w-40 sm:w-52" /><small>Kirby, votre compagnon de voyage</small></div>
-          </div>
-          <div className="home-photo-caption"><span>01 / 03</span> Kyoto, au fil des saisons</div>
+          <aside aria-label="Exemple de journée" className="card rise rise-2 relative border border-stone-300 p-6">
+            <Kirby outfit="traveler" className="float absolute -top-14 right-4 w-24" />
+            <p className="text-xs font-medium tracking-[0.18em] text-stone-500">EXEMPLE · JOUR 2 · KYOTO</p>
+            <ul className="mt-4 divide-y divide-stone-300 text-sm">
+              {[["Matin", "Fushimi Inari", "2 h"], ["Midi", "Déjeuner au marché de Nishiki", "1 h"], ["Après-midi", "Quartier de Gion", "3 h"], ["Soirée", "Dîner à Pontocho", "2 h"]].map(([slot, what, d]) => (
+                <li key={slot} className="flex items-baseline gap-4 py-2.5">
+                  <span className="w-20 shrink-0 font-medium text-red-800">{slot}</span>
+                  <span className="flex-1">{what}</span>
+                  <span className="text-stone-500">{d}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-stone-500">Illustration d’une journée générée.</p>
+          </aside>
         </div>
-        <div className="home-scroll-mark"><span /> Faites défiler</div>
+        <Waves back="fill-sakura-300/40" front="fill-stone-50" className="-mb-px" />
       </section>
 
-      <section className="home-intro mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-        <div className="home-section-heading">
-          <span className="home-kicker">L’INSPIRATION DU VOYAGE</span>
-          <h2>Un pays, mille façons de le découvrir.</h2>
-          <p>Des néons de Tokyo aux ruelles paisibles de Kyoto, composez votre propre aventure.</p>
-        </div>
-        <div className="home-inspiration-grid">
-          {INSPIRATIONS.map((item, i) => (
-            <article key={item.title} className={`home-inspiration-card inspiration-${i + 1}`}>
-              <img src={item.image} alt={item.title} loading="lazy" />
-              <span className="home-image-tag">{item.tag}</span>
-              <div className="home-image-caption"><h3>{item.title}</h3><p>{item.subtitle}</p></div>
-            </article>
+      <section id="comment" className="mx-auto max-w-5xl scroll-mt-20 px-6 pt-16">
+        <h2 className="wave-title text-3xl">Comment ça marche</h2>
+        <ol className="mt-8 grid gap-6 md:grid-cols-3">
+          {STEPS.map(([n, title, text], i) => (
+            <li key={n}>
+              <span aria-hidden className="hanko">{KANJI[i]}</span>
+              <span className="sr-only">Étape {n}</span>
+              <h3 className="mt-1 text-xl">{title}</h3>
+              <p className="mt-2 text-stone-700">{text}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-14 grid gap-4 sm:grid-cols-2">
+          {FEATURES.map(([title, text]) => (
+            <div key={title} className="card border border-stone-300 p-5">
+              <h3 className="text-lg">{title}</h3>
+              <p className="mt-1 text-sm text-stone-700">{text}</p>
+            </div>
           ))}
         </div>
-        <div className="home-note"><span>✿</span><p><strong>Le plus beau voyage est celui qu’on imagine à plusieurs.</strong><br />Gardez vos idées au même endroit, puis laissez Kirby vous aider à les transformer en souvenirs.</p><Kirby outfit="heart" className="w-16 shrink-0" /></div>
       </section>
 
-      <section id="comment" className="home-how-section scroll-mt-20">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-          <div className="home-section-heading">
-            <span className="home-kicker">SIMPLE COMME BONJOUR</span>
-            <h2>De la première idée au grand départ.</h2>
-            <p>Tout ce qu’il faut pour organiser un voyage à plusieurs, sans tableur interminable.</p>
-          </div>
-          <ol className="home-steps">
-            {STEPS.map(([kanji, title, description], i) => (
-              <li key={kanji} className="home-step">
-                <span className="home-step-number">0{i + 1}</span>
-                <span className="home-step-kanji">{kanji}</span>
-                <h3>{title}</h3>
-                <p>{description}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="home-feature-strip">
-            <span>✿ Envies et votes</span><span>✿ Programme équilibré</span><span>✿ Carte et trajets</span><span>✿ Assistant intelligent</span>
-          </div>
-        </div>
-      </section>
-
-      <section id="creer" className="home-create-section scroll-mt-20">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[.9fr_1.1fr] lg:items-start">
-          <div className="home-create-copy">
-            <span className="home-kicker">À VOUS DE JOUER</span>
-            <h2>Votre aventure<br /><em>commence ici.</em></h2>
-            <p>Créez votre carnet, invitez vos proches et commencez à collectionner les idées. Kirby s’occupe de vous guider.</p>
-            <Kirby outfit="traveler" className="mt-5 w-36" />
-            {trips.length > 0 && (
-              <div className="home-existing-trips">
-                <h3>Vos carnets en cours</h3>
-                {trips.map((t) => (
-                  <Link key={t.id} href={`/trip/${t.id}`} className="home-existing-trip">
-                    <span className="home-trip-icon">旅</span>
-                    <span><strong>{t.name}</strong>{t.start_date && <small>{t.start_date} au {t.end_date ?? "?"}</small>}</span>
-                    <span className="ml-auto">↗</span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-          <form onSubmit={create} className="home-create-card">
-            <div className="home-form-heading"><span className="home-form-icon">✿</span><div><h3>Créer un nouveau carnet</h3><p>Quelques détails et c’est parti !</p></div></div>
-            <label>Nom du voyage<input name="name" required placeholder="Ex. Notre aventure au Japon" className={input} /></label>
-            <label>Destination<input name="destination" defaultValue="Japon" placeholder="Destination" className={input} /></label>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label>Départ<input name="start" type="date" required className={input} /></label>
-              <label>Retour<input name="end" type="date" required className={input} /></label>
+      <section id="creer" className="mx-auto max-w-5xl scroll-mt-20 px-6 pt-16">
+        <div className="mx-auto max-w-xl space-y-8">
+          <h2 className="wave-title text-3xl">Commencer</h2>
+          {trips.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-lg">Mes voyages</h3>
+              {trips.map((t) => (
+                <Link key={t.id} href={`/trip/${t.id}`} className="trip-card lift block p-4">
+                  <span className="font-medium">{t.name}</span>
+                  {t.start_date && <span className="ml-2 text-sm text-stone-500">{t.start_date} au {t.end_date ?? "?"}</span>}
+                </Link>
+              ))}
             </div>
+          )}
+          <form onSubmit={create} className="trip-panel space-y-3 p-5 sm:p-6">
+            <h3 className="text-lg">Créer un voyage</h3>
+            <input name="name" required placeholder="Nom du voyage" aria-label="Nom du voyage" className={input} />
+            <input name="destination" defaultValue="Japon" placeholder="Destination" aria-label="Destination" className={input} />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label>Lieu d’arrivée<input name="arrival" maxLength={120} placeholder="Ex. Tokyo Narita" className={input} /></label>
-              <label>Lieu de départ<input name="departure" maxLength={120} placeholder="Ex. Osaka Kansai" className={input} /></label>
+              <label className="min-w-0 text-sm text-stone-500">Départ<input name="start" type="date" required className={input} /></label>
+              <label className="min-w-0 text-sm text-stone-500">Retour<input name="end" type="date" required className={input} /></label>
             </div>
-            <label>Votre prénom<input name="me" required maxLength={40} placeholder="Comment vous appeler ?" className={input} /></label>
-            <button disabled={busy} className="home-primary w-full justify-center">{busy ? "Création en cours…" : "Créer mon voyage"} <span aria-hidden>↗</span></button>
-            {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-            <p className="home-form-footnote">Aucun compte compliqué à créer. Vos proches rejoignent avec un lien.</p>
+            <input name="arrival" maxLength={120} placeholder="Arrivée (ex. Tokyo Narita)" aria-label="Point d'arrivée" className={input} />
+            <input name="departure" maxLength={120} placeholder="Départ (ex. Osaka Kansai)" aria-label="Point de départ" className={input} />
+            <input name="me" required maxLength={40} placeholder="Ton prénom" aria-label="Ton prénom" className={input} />
+            <button disabled={busy} className={button + " w-full"}>Créer le voyage</button>
           </form>
+          {error && <p role="alert" className="text-red-700">{error}</p>}
         </div>
       </section>
-      <Waves back="fill-sakura-300/50" front="fill-stone-100" className="-mb-px" />
     </main>
   );
 }

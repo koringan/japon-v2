@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import Kirby from "@/components/Kirby";
+import PlaceThumbnail from "@/components/PlaceThumbnail";
 
 type Trip = {
   id: string; name: string; destination: string; start_date: string | null; end_date: string | null;
@@ -12,12 +13,14 @@ type Trip = {
 };
 type Person = { id: string; user_id: string; display_name: string; color: string; role: string };
 type Invite = { id: string; token: string; expires_at: string };
+type Activity = { id: string; name: string; description: string | null; city: string | null; place: string | null; category: string; duration_min: number | null; budget_eur: number | null };
 
 function TripPage() {
   const { id } = useParams<{ id: string }>();
   const [me, setMe] = useState("");
   const [trip, setTrip] = useState<Trip | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -38,10 +41,11 @@ function TripPage() {
     setPeople(p.data ?? []);
     setInvites(i.data ?? []);
     const [a, l, v] = await Promise.all([
-      sb.from("activities").select("city").eq("trip_id", id),
+      sb.from("activities").select("id,name,description,city,place,category,duration_min,budget_eur").eq("trip_id", id).order("created_at", { ascending: false }),
       sb.from("locations").select("activity_id").eq("trip_id", id),
       sb.from("itinerary_versions").select("version_no,created_at").eq("trip_id", id).order("version_no", { ascending: false }).limit(1).maybeSingle(),
     ]);
+    setActivities((a.data ?? []) as Activity[]);
     setStats({
       acts: a.data?.length ?? 0, located: l.data?.length ?? 0, version: v.data,
       cities: [...new Set((a.data ?? []).map((x) => x.city).filter(Boolean))] as string[],
@@ -116,30 +120,52 @@ function TripPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-      <section className="trip-panel relative overflow-hidden p-5 sm:p-7" style={{ background: "#ffeef2" }}>
-        <Kirby outfit="traveler" className="float absolute -right-1 top-2 w-24" />
-        <p className="hand text-lg text-red-800">Notre voyage</p>
-        <h1 className="pr-24 text-3xl">{trip?.name}</h1>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {trip?.destination && <span className="chip chip-pink">{trip.destination}</span>}
-          {trip?.start_date && <span className="chip">{fmt(trip.start_date)} au {trip.end_date ? fmt(trip.end_date) : "?"}</span>}
-          {left > 0 && <span className="chip">Départ dans {left} jour{left > 1 ? "s" : ""}</span>}
+    <main className="trip-dashboard mx-auto w-full max-w-6xl space-y-7 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+      <section className="dashboard-hero">
+        <div className="dashboard-hero-image" />
+        <div className="dashboard-hero-overlay" />
+        <div className="dashboard-hero-content">
+          <div className="dashboard-hero-copy">
+            <span className="dashboard-eyebrow">旅のしおり · VOTRE CARNET DE VOYAGE</span>
+            <p className="dashboard-script">Bienvenue dans votre aventure</p>
+            <h1>{trip?.name ?? "Votre voyage au Japon"}</h1>
+            <p className="dashboard-subtitle">{trip?.destination || "Japon"} · {trip?.start_date ? `${fmt(trip.start_date)} au ${trip.end_date ? fmt(trip.end_date) : "?"}` : "Votre prochain grand voyage"}</p>
+            {left > 0 && <span className="dashboard-countdown">✿ Départ dans {left} jour{left > 1 ? "s" : ""}</span>}
+          </div>
+          <div className="dashboard-kirby"><Kirby outfit="traveler" className="w-36 sm:w-48" /><span>Kirby, votre compagnon de voyage</span></div>
         </div>
+        <div className="dashboard-hero-bottom"><span>日本 · JAPAN</span><span>Un voyage à créer ensemble ✿</span></div>
       </section>
-      <section aria-label="Accès rapides" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Link href={`/trip/${id}/envies`} className="trip-card group flex items-center justify-between gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
-          <span><span className="block font-serif font-semibold">Nos envies</span><span className="text-xs text-stone-500">Proposer et voter</span></span>
-          <span aria-hidden className="text-2xl text-red-800">♡</span>
-        </Link>
-        <Link href={`/trip/${id}/programme`} className="trip-card group flex items-center justify-between gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
-          <span><span className="block font-serif font-semibold">Programme</span><span className="text-xs text-stone-500">Organiser les journées</span></span>
-          <span aria-hidden className="text-2xl text-red-800">日</span>
-        </Link>
-        <Link href={`/trip/${id}/carte`} className="trip-card group flex items-center justify-between gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
-          <span><span className="block font-serif font-semibold">Carte</span><span className="text-xs text-stone-500">Explorer les lieux</span></span>
-          <span aria-hidden className="text-2xl text-red-800">⌖</span>
-        </Link>
+
+      <section className="dashboard-quick-links" aria-label="Votre carnet de voyage">
+        <Link href={`/trip/${id}/envies`} className="dashboard-nav-card"><span className="dashboard-nav-icon">♡</span><span><strong>Nos envies</strong><small>Vos idées et coups de cœur</small></span><span className="dashboard-nav-arrow">↗</span></Link>
+        <Link href={`/trip/${id}/programme`} className="dashboard-nav-card"><span className="dashboard-nav-icon">日</span><span><strong>Programme</strong><small>Le fil de votre séjour</small></span><span className="dashboard-nav-arrow">↗</span></Link>
+        <Link href={`/trip/${id}/carte`} className="dashboard-nav-card"><span className="dashboard-nav-icon">⌖</span><span><strong>Carte</strong><small>Tous vos lieux au même endroit</small></span><span className="dashboard-nav-arrow">↗</span></Link>
+      </section>
+
+      <section className="dashboard-section">
+        <div className="dashboard-section-heading"><div><span className="dashboard-kicker">VOTRE COLLECTION</span><h2>Les envies du voyage</h2><p>Les lieux que vous avez envie de découvrir ensemble.</p></div><Link href={`/trip/${id}/envies`} className="dashboard-text-link">Voir toutes les envies ↗</Link></div>
+        {activities.length ? (
+          <div className="dashboard-wishes-grid">
+            {activities.slice(0, 3).map((a) => <Link key={a.id} href={`/trip/${id}/envies`} className="dashboard-wish-card">
+              <PlaceThumbnail name={a.name} place={a.place} city={a.city} category={a.category} />
+              <div><h3>{a.name}</h3><p>{[a.city, a.place].filter(Boolean).join(" · ") || "À découvrir"}</p></div>
+              <span className="dashboard-wish-arrow">↗</span>
+            </Link>)}
+          </div>
+        ) : (
+          <div className="dashboard-empty-wishes"><Kirby mood="happy" className="w-20" /><div><strong>Votre carnet est encore tout neuf !</strong><p>Ajoutez vos premières envies pour commencer à construire le voyage.</p><Link href={`/trip/${id}/envies`} className="dashboard-cta-small">Ajouter une envie</Link></div></div>
+        )}
+      </section>
+
+      <section className="dashboard-bottom-grid">
+        <div className="dashboard-progress-card">
+          <span className="dashboard-kicker">EN ROUTE VERS LE JAPON</span><h2>Votre voyage prend forme</h2>
+          <div className="dashboard-progress-track"><span style={{ width: `${pct}%` }} /></div>
+          <div className="dashboard-progress-meta"><strong>{pct}%</strong><span>{stats.acts} envie(s) · {people.length} participant(s)</span></div>
+          {stats.version ? <p className="dashboard-status">Programme version {stats.version.version_no} prêt à être exploré.</p> : <p className="dashboard-status">Encore quelques idées et Kirby pourra composer votre programme.</p>}
+        </div>
+        <div className="dashboard-people-card"><span className="dashboard-kicker">LE VOYAGE EN ÉQUIPE</span><h2>Les voyageurs</h2><div className="dashboard-avatars">{people.map((p) => <span key={p.id} title={p.display_name} style={{ background: p.color }}>{p.display_name.slice(0,1).toUpperCase()}</span>)}</div><p>{people.map(p => p.display_name).join(" · ") || "Vos compagnons de voyage"}</p>{isOwner && <button className="dashboard-text-link" onClick={invite}>+ Inviter un participant</button>}</div>
       </section>
       {isOwner ? (
         <form key={trip?.id} onSubmit={savePlaces} className="card space-y-2 border border-stone-300 p-4 text-sm">
