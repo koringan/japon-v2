@@ -16,14 +16,6 @@ function SiteHeaderContent() {
         <ToriiMark className="site-brand-torii" />
         <span><strong>Japan Trip Planner</strong><small>旅のしおり · CARNET DE VOYAGE</small></span>
       </Link>
-      {inTrip && tripId ? (
-        <nav className="site-trip-nav" aria-label="Navigation du voyage">
-          <Link href={`/trip/${tripId}`} className={pathname === `/trip/${tripId}` ? "active" : ""}>⌂ <span>Accueil</span></Link>
-          <Link href={`/trip/${tripId}/envies`} className={pathname.includes("/envies") ? "active" : ""}>★ <span>Mes Envies</span></Link>
-          <Link href={`/trip/${tripId}/programme`} className={pathname.includes("/programme") ? "active" : ""}>▦ <span>Programme</span></Link>
-          <Link href={`/trip/${tripId}/carte`} className={pathname.includes("/carte") ? "active" : ""}>⌖ <span>Carte</span></Link>
-        </nav>
-      ) : null}
       <Link href="/" className="site-trips-link"><span className="site-people-icon">♟</span><span>Mes voyages</span><b>＋</b></Link>
     </div>
   );
