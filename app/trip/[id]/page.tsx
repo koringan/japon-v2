@@ -6,6 +6,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import Kirby from "@/components/Kirby";
 import PlaceThumbnail from "@/components/PlaceThumbnail";
+import JapanHeroArt from "@/components/JapanHeroArt";
 
 type Trip = {
   id: string; name: string; destination: string; start_date: string | null; end_date: string | null;
@@ -122,7 +123,7 @@ function TripPage() {
   return (
     <main className="trip-dashboard">
       <section className="dashboard-banner">
-        <div className="dashboard-banner-art" aria-hidden="true" />
+        <div className="dashboard-banner-art" aria-hidden="true"><JapanHeroArt /></div>
         <div className="dashboard-banner-kirby"><Kirby outfit="traveler" mood="happy" className="w-44 sm:w-56" /></div>
         <div className="dashboard-banner-copy">
           <p>旅へようこそ</p>
