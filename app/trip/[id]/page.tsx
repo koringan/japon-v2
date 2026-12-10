@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import Kirby from "@/components/Kirby";
+import KirbySushiAnimation from "@/components/KirbySushiAnimation";
 import PlaceThumbnail from "@/components/PlaceThumbnail";
 import JapanHeroArt from "@/components/JapanHeroArt";
 
@@ -124,7 +125,7 @@ function TripPage() {
     <main className="trip-dashboard">
       <section className="dashboard-banner">
         <div className="dashboard-banner-art" aria-hidden="true"><JapanHeroArt /></div>
-        <div className="dashboard-banner-kirby"><Kirby outfit="traveler" mood="happy" className="w-44 sm:w-56" /></div>
+        <div className="dashboard-banner-kirby"><KirbySushiAnimation className="kirby-sushi-animation w-52 sm:w-60" /></div>
         <div className="dashboard-banner-copy">
           <p>🌸 旅へようこそ 🌸</p>
           <h1>{trip?.name || "Mon Voyage au Japon"}</h1>
