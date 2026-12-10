@@ -16,15 +16,6 @@ export default function KirbySushiAnimation({ className = "" }: { className?: st
       </defs>
 
       <ellipse cx="135" cy="164" rx="65" ry="7" fill="#563444" opacity=".12" />
-      {/* Sushi: il attend, tremble, puis est aspiré jusqu'à la bouche. */}
-      <g className="kirby-sushi">
-        <ellipse cx="0" cy="8" rx="23" ry="13" fill="#fffdf5" stroke="#d7c8b7" strokeWidth="2" />
-        <path d="M-22 4q3-16 22-16T22 4q-9 8-22 8T-22 4Z" fill="#f28b75" stroke="#c85f55" strokeWidth="2" />
-        <path d="M-13-5q13-8 25 0" fill="none" stroke="#ffd4a8" strokeWidth="4" strokeLinecap="round" />
-        <path d="M-22 8q22 9 44 0" fill="none" stroke="#222" strokeWidth="5" />
-        <path d="M-5-8q5-3 10 0" fill="none" stroke="#fff4e8" strokeWidth="2" strokeLinecap="round" />
-      </g>
-
       {/* Feet and body */}
       <ellipse className="sushi-kirby-foot sushi-kirby-foot-left" cx="103" cy="147" rx="27" ry="14"
         transform="rotate(-16 103 147)" fill="url(#sushi-kirby-foot)" stroke="#bd315b" strokeWidth="2" />
@@ -50,6 +41,16 @@ export default function KirbySushiAnimation({ className = "" }: { className?: st
           <path d="M127 115q9-8 18 0" fill="none" stroke="#8b294c" strokeWidth="2" strokeLinecap="round" />
         </g>
       </g>
+      {/* Sushi passe au premier plan puis disparaît dans la bouche ouverte. */}
+      {/* Sushi: il attend, tremble, puis est aspiré jusqu'à la bouche. */}
+      <g className="kirby-sushi">
+        <ellipse cx="0" cy="8" rx="23" ry="13" fill="#fffdf5" stroke="#d7c8b7" strokeWidth="2" />
+        <path d="M-22 4q3-16 22-16T22 4q-9 8-22 8T-22 4Z" fill="#f28b75" stroke="#c85f55" strokeWidth="2" />
+        <path d="M-13-5q13-8 25 0" fill="none" stroke="#ffd4a8" strokeWidth="4" strokeLinecap="round" />
+        <path d="M-22 8q22 9 44 0" fill="none" stroke="#222" strokeWidth="5" />
+        <path d="M-5-8q5-3 10 0" fill="none" stroke="#fff4e8" strokeWidth="2" strokeLinecap="round" />
+      </g>
+
       <path className="kirby-sushi-arm" d="M83 101q-25-10-28 9 3 12 22 10" fill="#f59ac1" stroke="#d95e91" strokeWidth="2.5" />
       <path d="M185 102q22-9 24 8-3 13-22 10" fill="#f59ac1" stroke="#d95e91" strokeWidth="2.5" />
       <g className="kirby-sushi-sparkles" fill="#f0b84f">
