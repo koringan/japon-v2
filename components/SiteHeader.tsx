@@ -6,7 +6,7 @@ import ToriiMark from "@/components/ToriiMark";
 
 export default function SiteHeader() {
   const pathname = usePathname();
-  const tripId = pathname.match(/^\\/trip\\/([^/]+)/)?.[1];
+  const tripId = pathname.startsWith("/trip/") ? pathname.split("/")[2] : undefined;
   const inTrip = Boolean(tripId);
 
   return (
