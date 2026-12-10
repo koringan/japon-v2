@@ -141,7 +141,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
   const locked = proposal?.removed.filter((r) => r.status === "confirmed" || r.status === "booked") ?? [];
 
   return (
-    <section className="card space-y-3 border border-stone-300 p-4">
+    <section className="scrapbook-assistant card space-y-3 border border-stone-300 p-4 sm:p-5">
       <div className="mb-1 flex items-center gap-2">
         <Kirby outfit="assistant" className="w-12 shrink-0" />
         <div>
