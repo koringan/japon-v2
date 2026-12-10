@@ -120,110 +120,92 @@ function TripPage() {
   }
 
   return (
-    <main className="trip-dashboard mx-auto w-full max-w-6xl space-y-7 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-      <section className="dashboard-hero">
-        <div className="dashboard-hero-image" />
-        <div className="dashboard-hero-overlay" />
-        <div className="dashboard-hero-content">
-          <div className="dashboard-hero-copy">
-            <span className="dashboard-eyebrow">旅のしおり · VOTRE CARNET DE VOYAGE</span>
-            <p className="dashboard-script">Bienvenue dans votre aventure</p>
-            <h1>{trip?.name ?? "Votre voyage au Japon"}</h1>
-            <p className="dashboard-subtitle">{trip?.destination || "Japon"} · {trip?.start_date ? `${fmt(trip.start_date)} au ${trip.end_date ? fmt(trip.end_date) : "?"}` : "Votre prochain grand voyage"}</p>
-            {left > 0 && <span className="dashboard-countdown">✿ Départ dans {left} jour{left > 1 ? "s" : ""}</span>}
-          </div>
-          <div className="dashboard-kirby"><Kirby outfit="traveler" className="w-36 sm:w-48" /><span>Kirby, votre compagnon de voyage</span></div>
+    <main className="trip-dashboard">
+      <section className="dashboard-banner">
+        <div className="dashboard-banner-art" aria-hidden="true" />
+        <div className="dashboard-banner-kirby"><Kirby outfit="traveler" mood="happy" className="w-44 sm:w-56" /></div>
+        <div className="dashboard-banner-copy">
+          <p>旅へようこそ</p>
+          <h1>Bienvenue sur Japan Trip Planner !</h1>
+          <h2>Organisez votre voyage au Japon ensemble</h2>
+          <span className="dashboard-banner-flourish" />
         </div>
-        <div className="dashboard-hero-bottom"><span>日本 · JAPAN</span><span>Un voyage à créer ensemble ✿</span></div>
+        <span className="dashboard-banner-japan">日本 · JAPAN</span>
       </section>
 
-      <section className="dashboard-quick-links" aria-label="Votre carnet de voyage">
-        <Link href={`/trip/${id}/envies`} className="dashboard-nav-card"><span className="dashboard-nav-icon">♡</span><span><strong>Nos envies</strong><small>Vos idées et coups de cœur</small></span><span className="dashboard-nav-arrow">↗</span></Link>
-        <Link href={`/trip/${id}/programme`} className="dashboard-nav-card"><span className="dashboard-nav-icon">日</span><span><strong>Programme</strong><small>Le fil de votre séjour</small></span><span className="dashboard-nav-arrow">↗</span></Link>
-        <Link href={`/trip/${id}/carte`} className="dashboard-nav-card"><span className="dashboard-nav-icon">⌖</span><span><strong>Carte</strong><small>Tous vos lieux au même endroit</small></span><span className="dashboard-nav-arrow">↗</span></Link>
-      </section>
-
-      <section className="dashboard-section">
-        <div className="dashboard-section-heading"><div><span className="dashboard-kicker">VOTRE COLLECTION</span><h2>Les envies du voyage</h2><p>Les lieux que vous avez envie de découvrir ensemble.</p></div><Link href={`/trip/${id}/envies`} className="dashboard-text-link">Voir toutes les envies ↗</Link></div>
-        {activities.length ? (
-          <div className="dashboard-wishes-grid">
-            {activities.slice(0, 3).map((a) => <Link key={a.id} href={`/trip/${id}/envies`} className="dashboard-wish-card">
-              <PlaceThumbnail name={a.name} place={a.place} city={a.city} category={a.category} />
-              <div><h3>{a.name}</h3><p>{[a.city, a.place].filter(Boolean).join(" · ") || "À découvrir"}</p></div>
-              <span className="dashboard-wish-arrow">↗</span>
-            </Link>)}
-          </div>
-        ) : (
-          <div className="dashboard-empty-wishes"><Kirby mood="happy" className="w-20" /><div><strong>Votre carnet est encore tout neuf !</strong><p>Ajoutez vos premières envies pour commencer à construire le voyage.</p><Link href={`/trip/${id}/envies`} className="dashboard-cta-small">Ajouter une envie</Link></div></div>
-        )}
-      </section>
-
-      <section className="dashboard-bottom-grid">
-        <div className="dashboard-progress-card">
-          <span className="dashboard-kicker">EN ROUTE VERS LE JAPON</span><h2>Votre voyage prend forme</h2>
-          <div className="dashboard-progress-track"><span style={{ width: `${pct}%` }} /></div>
-          <div className="dashboard-progress-meta"><strong>{pct}%</strong><span>{stats.acts} envie(s) · {people.length} participant(s)</span></div>
-          {stats.version ? <p className="dashboard-status">Programme version {stats.version.version_no} prêt à être exploré.</p> : <p className="dashboard-status">Encore quelques idées et Kirby pourra composer votre programme.</p>}
-        </div>
-        <div className="dashboard-people-card"><span className="dashboard-kicker">LE VOYAGE EN ÉQUIPE</span><h2>Les voyageurs</h2><div className="dashboard-avatars">{people.map((p) => <span key={p.id} title={p.display_name} style={{ background: p.color }}>{p.display_name.slice(0,1).toUpperCase()}</span>)}</div><p>{people.map(p => p.display_name).join(" · ") || "Vos compagnons de voyage"}</p>{isOwner && <button className="dashboard-text-link" onClick={invite}>+ Inviter un participant</button>}</div>
-      </section>
-      {isOwner ? (
-        <form key={trip?.id} onSubmit={savePlaces} className="card space-y-2 border border-stone-300 p-4 text-sm">
-          <h2 className="font-medium">Arrivée et départ</h2>
-          <input name="arrival" maxLength={120} defaultValue={trip?.arrival_place ?? ""} placeholder="Arrivée (ex. Tokyo Narita)" className={input} />
-          <input name="departure" maxLength={120} defaultValue={trip?.departure_place ?? ""} placeholder="Départ (ex. Osaka Kansai)" className={input} />
-          <button className={button}>Enregistrer</button>
-        </form>
-      ) : (
-        (trip?.arrival_place || trip?.departure_place) && (
-          <p className="text-sm">Arrivée : {trip?.arrival_place ?? "?"} · Départ : {trip?.departure_place ?? "?"}</p>
-        )
-      )}
-      <section className="trip-card space-y-2 p-4 text-sm sm:p-5">
-        <h2 className="font-medium">Préparation : {pct} %</h2>
-        <div className="h-2.5 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-red-800" style={{ width: `${pct}%` }} /></div>
-        <p>{stats.acts} envie(s) proposée(s){stats.cities.length > 0 && ` · ${stats.cities.join(", ")}`}</p>
-        {stats.version && <p>Programme : version {stats.version.version_no}, générée le {new Date(stats.version.created_at).toLocaleDateString("fr-FR")}</p>}
-        {todo.length > 0 && <p>Prochaines étapes : {todo.map((s) => s[0]).join(" · ")}</p>}
-      </section>
-      <section className="space-y-2">
-        <h2 className="font-medium">Participants ({people.length})</h2>
-        {people.map((p) => (
-          <div key={p.id} className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-full text-sm font-medium text-white" style={{ background: p.color }}>{p.display_name.slice(0, 1).toUpperCase()}</span>
-            {p.display_name}
-            {p.user_id === me && <span className="text-sm opacity-70">(toi)</span>}
-            {p.role === "owner" && <span className="text-sm opacity-70">créateur</span>}
-          </div>
-        ))}
-      </section>
-      {isOwner && (
-        <section className="space-y-2">
-          <h2 className="font-medium">Invitations</h2>
-          {invites.map((v) => (
-            <div key={v.id} className="space-y-1 rounded border border-stone-300 p-3 text-sm">
-              <code className="break-all">{link(v.token)}</code>
-              <div className="flex gap-3">
-                <button className="underline" onClick={() => navigator.clipboard.writeText(link(v.token))}>Copier</button>
-                <button className="underline" onClick={() => revoke(v)}>Révoquer</button>
-                <span className="opacity-70">expire le {new Date(v.expires_at).toLocaleString("fr-FR")}</span>
-              </div>
+      <section className="dashboard-main-grid">
+        <article className="dashboard-trip-card">
+          <h2><span>✦</span> Mon voyage</h2>
+          <div className="dashboard-trip-card-content">
+            <div className="dashboard-trip-photo" role="img" aria-label="Paysage japonais avec pagode" />
+            <div className="dashboard-trip-details">
+              <p><span>▦</span> {trip?.start_date ? `Du ${fmt(trip.start_date)} au ${trip.end_date ? fmt(trip.end_date) : "?"}` : "Dates à définir"}</p>
+              <p><span>♟</span> {people.length} voyageur{people.length > 1 ? "s" : ""}</p>
+              {left > 0 && <p className="dashboard-departure">Départ dans {left} jour{left > 1 ? "s" : ""}</p>}
+              <Link href={`/trip/${id}/programme`} className="dashboard-program-button">Voir mon programme <span>→</span></Link>
             </div>
-          ))}
-          <button className={button} onClick={invite}>Créer un lien (valable 72 h)</button>
-        </section>
-      )}
-      <section className="space-y-2 text-sm">
-        <h2 className="font-medium">Changer d&apos;appareil</h2>
-        <button className="underline" onClick={recoverLink}>Créer un lien de reconnexion (24 h, usage unique)</button>
-        {recovery && (
-          <>
-            <code className="block break-all">{location.origin}/recover/{recovery}</code>
-            <p>Ouvre ce lien sur l&apos;autre appareil : ton identité y sera transférée et l&apos;appareil actuel la perdra.</p>
-          </>
-        )}
+          </div>
+        </article>
+
+        <article className="dashboard-wishes-panel">
+          <div className="dashboard-panel-heading">
+            <h2><span>★</span> Mes envies</h2>
+            <Link href={`/trip/${id}/envies`}>Voir tout →</Link>
+          </div>
+          <div className="dashboard-wishes-row">
+            {activities.slice(0, 3).map((a) => (
+              <Link key={a.id} href={`/trip/${id}/envies`} className="dashboard-wish-tile">
+                <div className="dashboard-wish-image"><PlaceThumbnail name={a.name} place={a.place} city={a.city} category={a.category} /></div>
+                <strong>{a.name}</strong>
+                <small>{[a.city, a.place].filter(Boolean).join(" · ") || "À découvrir"}</small>
+              </Link>
+            ))}
+            <Link href={`/trip/${id}/envies`} className="dashboard-add-wish"><span>＋</span>Ajouter une envie</Link>
+          </div>
+          {!activities.length && <p className="dashboard-empty-note">Vos plus belles découvertes commenceront ici. Ajoutez votre première envie !</p>}
+        </article>
       </section>
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+
+      <Link href={`/trip/${id}/envies`} className="dashboard-assistant">
+        <div className="dashboard-assistant-kirby"><Kirby mood="celebrate" className="w-24 sm:w-28" /></div>
+        <div className="dashboard-assistant-content">
+          <strong>Parlez-moi de vos envies !</strong>
+          <span>Ex : Visiter la tour de Tokyo, manger des ramen…</span>
+        </div>
+        <span className="dashboard-assistant-send" aria-hidden="true">➤</span>
+      </Link>
+
+      <details className="dashboard-management">
+        <summary>Gérer les détails du voyage et les participants</summary>
+        {isOwner ? (
+          <form key={trip?.id} onSubmit={savePlaces} className="card space-y-2 border border-stone-300 p-4 text-sm">
+            <h2 className="font-medium">Arrivée et départ</h2>
+            <input name="arrival" maxLength={120} defaultValue={trip?.arrival_place ?? ""} placeholder="Arrivée (ex. Tokyo Narita)" className={input} />
+            <input name="departure" maxLength={120} defaultValue={trip?.departure_place ?? ""} placeholder="Départ (ex. Osaka Kansai)" className={input} />
+            <button className={button}>Enregistrer</button>
+          </form>
+        ) : (
+          (trip?.arrival_place || trip?.departure_place) && <p className="text-sm">Arrivée : {trip?.arrival_place ?? "?"} · Départ : {trip?.departure_place ?? "?"}</p>
+        )}
+        <section className="trip-card space-y-2 p-4 text-sm sm:p-5">
+          <h2 className="font-medium">Préparation : {pct} %</h2>
+          <div className="h-2.5 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-red-800" style={{ width: `${pct}%` }} /></div>
+          <p>{stats.acts} envie(s) proposée(s){stats.cities.length > 0 && ` · ${stats.cities.join(", ")}`}</p>
+          {stats.version && <p>Programme : version {stats.version.version_no}, générée le {new Date(stats.version.created_at).toLocaleDateString("fr-FR")}</p>}
+          {todo.length > 0 && <p>Prochaines étapes : {todo.map((s) => s[0]).join(" · ")}</p>}
+        </section>
+        <section className="space-y-2">
+          <h2 className="font-medium">Participants ({people.length})</h2>
+          {people.map((p) => <div key={p.id} className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-full text-sm font-medium text-white" style={{ background: p.color }}>{p.display_name.slice(0,1).toUpperCase()}</span>{p.display_name}{p.user_id === me && <span className="text-sm opacity-70">(toi)</span>}{p.role === "owner" && <span className="text-sm opacity-70">créateur</span>}</div>)}
+        </section>
+        {isOwner && <section className="space-y-2">
+          <h2 className="font-medium">Invitations</h2>
+          {invites.map((v) => <div key={v.id} className="space-y-1 rounded border border-stone-300 p-3 text-sm"><code className="break-all">{link(v.token)}</code><div className="flex flex-wrap gap-3"><button className="underline" onClick={() => navigator.clipboard.writeText(link(v.token))}>Copier</button><button className="underline" onClick={() => revoke(v)}>Révoquer</button><span className="opacity-70">expire le {new Date(v.expires_at).toLocaleString("fr-FR")}</span></div></div>)}
+          <button className={button} onClick={invite}>Créer un lien (valable 72 h)</button>
+        </section>}
+        <section className="space-y-2 text-sm"><h2 className="font-medium">Changer d&apos;appareil</h2><button className="underline" onClick={recoverLink}>Créer un lien de reconnexion (24 h, usage unique)</button>{recovery && <><code className="block break-all">{location.origin}/recover/{recovery}</code><p>Ouvre ce lien sur l&apos;autre appareil : ton identité y sera transférée et l&apos;appareil actuel la perdra.</p></>}</section>
+      </details>
+      {error && <p role="alert" className="px-4 text-red-700">{error}</p>}
     </main>
   );
 }
