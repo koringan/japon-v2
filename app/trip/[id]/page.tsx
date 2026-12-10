@@ -126,26 +126,26 @@ function TripPage() {
         <div className="dashboard-banner-art" aria-hidden="true"><JapanHeroArt /></div>
         <div className="dashboard-banner-kirby"><Kirby outfit="traveler" mood="happy" className="w-44 sm:w-56" /></div>
         <div className="dashboard-banner-copy">
-          <p>旅へようこそ</p>
-          <h1>Bienvenue sur Japan Trip Planner !</h1>
-          <h2>Organisez votre voyage au Japon ensemble</h2>
-          <span className="dashboard-banner-flourish" />
+          <p>🌸 旅へようこそ 🌸</p>
+          <h1>{trip?.name || "Mon Voyage au Japon"}</h1>
+          <h2>{trip?.destination || "Préparons ensemble une belle aventure !"}</h2>
+          <span className="dashboard-banner-date">▦ {trip?.start_date ? ("Du " + fmt(trip.start_date) + " au " + (trip.end_date ? fmt(trip.end_date) : "?")) : "Dates à définir"}</span>
         </div>
-        <span className="dashboard-banner-japan">日本 · JAPAN</span>
       </section>
 
       <section className="dashboard-main-grid">
         <article className="dashboard-trip-card">
-          <h2><span>✦</span> Mon voyage</h2>
+          <div className="dashboard-trip-card-heading"><h2><span>🧳</span> Mon voyage</h2><Link href={"/trip/" + id + "/programme"} className="dashboard-program-button">Voir le programme <span>→</span></Link></div>
           <div className="dashboard-trip-card-content">
             <div className="dashboard-trip-photo" role="img" aria-label="Paysage japonais avec pagode" />
             <div className="dashboard-trip-details">
-              <p><span>▦</span> {trip?.start_date ? `Du ${fmt(trip.start_date)} au ${trip.end_date ? fmt(trip.end_date) : "?"}` : "Dates à définir"}</p>
+              <p><span>▦</span> {trip?.start_date ? (fmt(trip.start_date) + " – " + (trip.end_date ? fmt(trip.end_date) : "?")) : "Dates à définir"}</p>
+              <p><span>⌖</span> {trip?.destination || "Japon"}</p>
               <p><span>♟</span> {people.length} voyageur{people.length > 1 ? "s" : ""}</p>
               {left > 0 && <p className="dashboard-departure">Départ dans {left} jour{left > 1 ? "s" : ""}</p>}
-              <Link href={`/trip/${id}/programme`} className="dashboard-program-button">Voir mon programme <span>→</span></Link>
             </div>
           </div>
+          <div className="dashboard-trip-progress"><strong>Votre voyage est à <b>{pct}%</b></strong><div><span style={{width: pct + "%"}} /></div><Kirby mood="happy" className="w-16" /></div>
         </article>
 
         <article className="dashboard-wishes-panel">
@@ -167,13 +167,13 @@ function TripPage() {
         </article>
       </section>
 
-      <Link href={`/trip/${id}/envies`} className="dashboard-assistant">
+      <Link href={"/trip/" + id + "/envies"} className="dashboard-assistant">
         <div className="dashboard-assistant-kirby"><Kirby mood="celebrate" className="w-24 sm:w-28" /></div>
         <div className="dashboard-assistant-content">
-          <strong>Parlez-moi de vos envies !</strong>
-          <span>Ex : Visiter la tour de Tokyo, manger des ramen…</span>
+          <strong>Prêt pour de nouvelles aventures ?</strong>
+          <span>Explorez, découvrez, et ajoutez encore plus d'envies à votre voyage !</span>
         </div>
-        <span className="dashboard-assistant-send" aria-hidden="true">➤</span>
+        <span className="dashboard-assistant-send">Découvrir mes envies <b>→</b></span>
       </Link>
 
       <details className="dashboard-management">
