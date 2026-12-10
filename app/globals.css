@@ -833,3 +833,101 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
  .scrapbook-map [class*="h-[55vh]"] { min-height:340px; }
 }
 @media(prefers-reduced-motion:reduce) { .scrapbook-wishes article:hover { transform:none; } }
+
+
+/* Mobile-first corrections: no clipped labels, fields or cards on narrow screens. */
+.trip-layout, .trip-content, .trip-dashboard, .scrapbook-page { min-width:0; max-width:100%; }
+.scrapbook-page { overflow-x:clip; overflow-wrap:anywhere; }
+.scrapbook-page *, .trip-dashboard * { min-width:0; }
+.scrapbook-page :is(img,svg,video,canvas) { max-width:100%; }
+.scrapbook-page :is(h1,h2,h3,p,a,button,span,small,strong,label,summary,li,code) { overflow-wrap:anywhere; }
+.scrapbook-page :is(input,select,textarea) { width:100%; min-width:0; max-width:100%; }
+.scrapbook-page :is(button,a) { max-width:100%; }
+.scrapbook-page .flex { flex-wrap:wrap; }
+.scrapbook-page .trip-page-title { min-width:0; flex-wrap:wrap; line-height:1.15; }
+.scrapbook-page .trip-page-title::before { flex:0 0 .3rem; }
+.scrapbook-page .scrapbook-day-card > header { align-items:flex-start; flex-wrap:wrap; }
+.scrapbook-programme .trip-panel > button,
+.scrapbook-programme .trip-panel > a { width:fit-content; max-width:100%; white-space:normal; }
+.scrapbook-programme > section { min-width:0; }
+.scrapbook-programme select { max-width:100%; }
+.scrapbook-map > div[ class*="grid" ] { min-width:0; }
+.scrapbook-map #map { width:100%; max-width:100%; }
+.scrapbook-map ul { padding:0; }
+.scrapbook-map ul li { min-width:0; overflow-wrap:anywhere; }
+.trip-layout .trip-nav-link { white-space:normal; text-align:center; overflow-wrap:normal; }
+.trip-dashboard { width:min(100%, 90rem); margin-inline:auto; padding-inline:clamp(.75rem, 3vw, 2rem); }
+.dashboard-banner, .dashboard-main-grid, .dashboard-wishes-row, .dashboard-trip-card-content { min-width:0; }
+.dashboard-banner-copy, .dashboard-trip-details, .dashboard-wish-tile { min-width:0; overflow-wrap:anywhere; }
+.dashboard-banner h1, .dashboard-banner h2 { overflow-wrap:anywhere; }
+.kirby-sushi-animation { display:block; width:clamp(10rem, 22vw, 15rem); height:auto; overflow:visible; }
+.kirby-sushi { transform-box:view-box; transform-origin:0 0; animation:kirby-sushi-inhale 4.8s ease-in-out infinite; }
+.kirby-sushi-body { transform-box:fill-box; transform-origin:center 85%; animation:kirby-sushi-breathe 4.8s ease-in-out infinite; }
+.kirby-sushi-mouth { transform-box:fill-box; transform-origin:center; animation:kirby-sushi-mouth 4.8s ease-in-out infinite; }
+.kirby-sushi-eyes { transform-box:fill-box; transform-origin:center; animation:kirby-sushi-eyes 4.8s ease-in-out infinite; }
+.kirby-sushi-puff { opacity:0; animation:kirby-sushi-puff 4.8s ease-in-out infinite; }
+.kirby-sushi-sparkles { animation:kirby-sushi-sparkle 4.8s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+@keyframes kirby-sushi-inhale {
+  0%,12% { transform:translate(34px,105px) rotate(-5deg) scale(1); opacity:1; }
+  18% { transform:translate(39px,102px) rotate(5deg) scale(1.05); }
+  34% { transform:translate(57px,103px) rotate(-8deg) scale(.9); }
+  48% { transform:translate(78px,108px) rotate(12deg) scale(.65); }
+  62%,68% { transform:translate(104px,111px) rotate(20deg) scale(.08); opacity:0; }
+  69%,100% { transform:translate(34px,105px) scale(.08); opacity:0; }
+}
+@keyframes kirby-sushi-breathe {
+  0%,12%,78%,100% { transform:scale(1,1); }
+  20% { transform:scale(1.04,.97); }
+  38%,62% { transform:scale(1.13,.91); }
+  72% { transform:scale(.97,1.04); }
+}
+@keyframes kirby-sushi-mouth {
+  0%,12%,78%,100% { transform:scale(.65,.55); }
+  20%,62% { transform:scale(1.45,1.8); }
+  70% { transform:scale(.7,.7); }
+}
+@keyframes kirby-sushi-eyes {
+  0%,14%,78%,100% { transform:scaleY(1); }
+  20%,58% { transform:scaleY(.75); }
+  70% { transform:scaleY(1.08); }
+}
+@keyframes kirby-sushi-puff {
+  0%,62%,100% { opacity:0; transform:translateX(-5px) scale(.7); }
+  68%,82% { opacity:1; transform:translateX(0) scale(1); }
+}
+@keyframes kirby-sushi-sparkle {
+  0%,12%,78%,100% { opacity:.15; transform:scale(.7) rotate(0); }
+  28%,68% { opacity:1; transform:scale(1.12) rotate(20deg); }
+}
+@media (max-width: 639px) {
+  .scrapbook-page { padding-inline:.85rem !important; }
+  .scrapbook-page .flex.items-center.justify-between { align-items:flex-start; }
+  .scrapbook-wishes article { padding:.85rem; }
+  .scrapbook-wishes article > div:first-child { flex-wrap:wrap; }
+  .scrapbook-programme .trip-panel { padding:.9rem; }
+  .scrapbook-programme .scrapbook-day-card { padding:.9rem !important; }
+  .scrapbook-map #map { min-height:320px; height:52svh; border-width:4px; }
+  .scrapbook-map ul { grid-template-columns:minmax(0,1fr); }
+  .trip-dashboard { padding-inline:.75rem; }
+  .dashboard-banner { min-height:0; }
+  .dashboard-banner-kirby { max-width:42%; }
+  .dashboard-banner-kirby .kirby-sushi-animation { width:clamp(8.5rem, 38vw, 12rem); }
+  .dashboard-banner-copy { max-width:100%; }
+  .dashboard-main-grid { grid-template-columns:minmax(0,1fr); }
+  .dashboard-wishes-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .dashboard-trip-card-content { flex-wrap:wrap; }
+}
+@media (max-width: 380px) {
+  .trip-layout .trip-nav { gap:0; }
+  .trip-layout .trip-nav-link { padding:.35rem .1rem; font-size:.61rem; gap:.1rem; }
+  .trip-layout .trip-nav-link svg { width:16px; height:16px; }
+  .scrapbook-page .trip-page-title { font-size:1.45rem; }
+  .dashboard-wishes-row { grid-template-columns:minmax(0,1fr); }
+  .kirby-sushi-animation { width:9rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .kirby-sushi, .kirby-sushi-body, .kirby-sushi-mouth, .kirby-sushi-eyes,
+  .kirby-sushi-puff, .kirby-sushi-sparkles { animation:none !important; }
+  .kirby-sushi { opacity:0; }
+  .kirby-sushi-mouth { transform:scale(1.2,1.4); }
+}
