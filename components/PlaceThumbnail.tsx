@@ -100,7 +100,7 @@ async function searchCommons(query: string, name: string, place?: string | null,
     .map((page) => ({ page, score: scoreCandidate(page, name, place, city) }))
     .filter((candidate) => candidate.score >= 0)
     .sort((a, b) => b.score - a.score)
-    .map(({ page }) => {
+    .map(({ page, score }) => {
       const info = page.imageinfo?.[0];
       const url = info?.thumburl ?? info?.url;
       if (!url || !info?.descriptionurl) return null;
