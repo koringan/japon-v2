@@ -1,13 +1,14 @@
 "use client";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import Image from "next/image";
+import { Sparkles, Star, CalendarDays, Users, ArrowRight, Heart, Plus, Send } from "lucide-react";
 import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import Kirby from "@/components/Kirby";
-import KirbySushiAnimation from "@/components/KirbySushiAnimation";
-import PlaceThumbnail from "@/components/PlaceThumbnail";
-import JapanHeroArt from "@/components/JapanHeroArt";
+import { PlacePhoto } from "@/components/PlaceThumbnail";
+import { photoFor, dateRange } from "@/lib/photos";
 
 type Trip = {
   id: string; name: string; destination: string; start_date: string | null; end_date: string | null;
@@ -19,6 +20,8 @@ type Activity = { id: string; name: string; description: string | null; city: st
 
 function TripPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const [voteCounts, setVoteCounts] = useState<Record<string, number>>({});
   const [me, setMe] = useState("");
   const [trip, setTrip] = useState<Trip | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
@@ -42,12 +45,16 @@ function TripPage() {
     setTrip(t.data);
     setPeople(p.data ?? []);
     setInvites(i.data ?? []);
-    const [a, l, v] = await Promise.all([
+    const [a, l, v, vt] = await Promise.all([
       sb.from("activities").select("id,name,description,city,place,category,duration_min,budget_eur").eq("trip_id", id).order("created_at", { ascending: false }),
       sb.from("locations").select("activity_id").eq("trip_id", id),
       sb.from("itinerary_versions").select("version_no,created_at").eq("trip_id", id).order("version_no", { ascending: false }).limit(1).maybeSingle(),
+      sb.from("votes").select("activity_id").eq("trip_id", id),
     ]);
     setActivities((a.data ?? []) as Activity[]);
+    const counts: Record<string, number> = {};
+    for (const x of vt.data ?? []) counts[x.activity_id] = (counts[x.activity_id] ?? 0) + 1;
+    setVoteCounts(counts);
     setStats({
       acts: a.data?.length ?? 0, located: l.data?.length ?? 0, version: v.data,
       cities: [...new Set((a.data ?? []).map((x) => x.city).filter(Boolean))] as string[],
@@ -58,18 +65,24 @@ function TripPage() {
   useEffect(() => {
     const sb = supabase();
     let channel: RealtimeChannel | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reload = () => {
+      clearTimeout(timer);
+      timer = setTimeout(load, 400);
+    };
     ensureSession()
       .then((s) => {
         setMe(s.user.id);
         load();
         channel = sb.channel(`trip-${id}`);
         for (const table of ["participants", "invitations", "activities", "locations", "itinerary_versions"]) {
-          channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, load);
+          channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, reload);
         }
         channel.subscribe();
       })
       .catch((e) => setError(friendlyError(e.message)));
     return () => {
+      clearTimeout(timer);
       if (channel) sb.removeChannel(channel);
     };
   }, [id, load]);
@@ -110,8 +123,7 @@ function TripPage() {
   ];
   const todo = steps.filter((s) => !s[1]);
   const pct = Math.round((100 * (steps.length - todo.length)) / steps.length);
-  const fmt = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-  const left = trip?.start_date ? Math.ceil((new Date(trip.start_date + "T00:00:00").getTime() - Date.now()) / 86400000) : 0;
+  const top = [...activities].sort((x, y) => (voteCounts[y.id] ?? 0) - (voteCounts[x.id] ?? 0)).slice(0, 3);
   if (loaded && !trip && !error) {
     return (
       <main className="mx-auto max-w-xl p-6">
@@ -122,61 +134,76 @@ function TripPage() {
   }
 
   return (
-    <main className="trip-dashboard">
-      <section className="dashboard-banner">
-        <div className="dashboard-banner-art" aria-hidden="true"><JapanHeroArt /></div>
-        <div className="dashboard-banner-kirby"><KirbySushiAnimation className="kirby-sushi-animation w-52 sm:w-60" /></div>
-        <div className="dashboard-banner-copy">
-          <p>🌸 旅へようこそ 🌸</p>
-          <h1>{trip?.name || "Mon Voyage au Japon"}</h1>
-          <h2>{trip?.destination || "Préparons ensemble une belle aventure !"}</h2>
-          <span className="dashboard-banner-date">▦ {trip?.start_date ? ("Du " + fmt(trip.start_date) + " au " + (trip.end_date ? fmt(trip.end_date) : "?")) : "Dates à définir"}</span>
+    <main className="trip-dashboard mk-page">
+      <section className="mk-hero">
+        <Image src="/home/hero.jpg" alt="" width={1536} height={354} priority sizes="100vw" className="mk-hero-img" />
+        <div className="mk-hero-copy">
+          <h1>Bienvenue sur Japan Trip Planner !</h1>
+          <p>Organisez votre voyage au Japon ensemble</p>
         </div>
       </section>
 
-      <section className="dashboard-main-grid">
-        <article className="dashboard-trip-card">
-          <div className="dashboard-trip-card-heading"><h2><span>🧳</span> Mon voyage</h2><Link href={"/trip/" + id + "/programme"} className="dashboard-program-button">Voir le programme <span>→</span></Link></div>
-          <div className="dashboard-trip-card-content">
-            <div className="dashboard-trip-photo" role="img" aria-label="Paysage japonais avec pagode" />
-            <div className="dashboard-trip-details">
-              <p><span>▦</span> {trip?.start_date ? (fmt(trip.start_date) + " – " + (trip.end_date ? fmt(trip.end_date) : "?")) : "Dates à définir"}</p>
-              <p><span>⌖</span> {trip?.destination || "Japon"}</p>
-              <p><span>♟</span> {people.length} voyageur{people.length > 1 ? "s" : ""}</p>
-              {left > 0 && <p className="dashboard-departure">Départ dans {left} jour{left > 1 ? "s" : ""}</p>}
+      <div className="mk-wrap">
+        <section className="mk-grid">
+          <article className="mk-card">
+            <h2><Sparkles size={30} className="text-[#ffb21f]" fill="#ffb21f" /> Mon voyage</h2>
+            <div className="mk-trip-body">
+              <Image src="/home/trip-cover.jpg" alt="Pagode japonaise sous les cerisiers en fleurs" width={240} height={181} className="mk-trip-cover" />
+              <div className="mk-trip-info">
+                <p><CalendarDays size={24} />{dateRange(trip?.start_date, trip?.end_date)}</p>
+                <p><Users size={24} />{people.length} voyageur{people.length > 1 ? "s" : ""}</p>
+                <Link href={`/trip/${id}/programme`} className="mk-pink-btn">Voir mon programme <ArrowRight size={20} /></Link>
+              </div>
+            </div>
+          </article>
+
+          <article className="mk-card">
+            <div className="mk-wishes-head">
+              <h2><Star size={32} className="text-[#ffb21f]" fill="#ffb21f" /> Mes envies</h2>
+              <Link href={`/trip/${id}/envies`}>Voir tout <ArrowRight size={18} /></Link>
+            </div>
+            <div className="mk-wishes-row">
+              {top.map((a) => {
+                const photo = photoFor(a.name, a.place);
+                const n = voteCounts[a.id] ?? 0;
+                return (
+                  <Link key={a.id} href={`/trip/${id}/envies`} className="mk-wish">
+                    <div className="mk-wish-photo">
+                      {photo ? <Image src={photo} alt="" width={180} height={124} /> : <PlacePhoto name={a.name} place={a.place} city={a.city} category={a.category} />}
+                      <span className="mk-heart"><Heart size={16} fill="currentColor" /></span>
+                    </div>
+                    <strong>{a.name}</strong>
+                    <small>({n} vote{n > 1 ? "s" : ""})</small>
+                  </Link>
+                );
+              })}
+              <Link href={`/trip/${id}/envies`} className="mk-add-wish"><Plus size={30} />Ajouter une envie</Link>
+            </div>
+            {!activities.length && <p className="mt-3 text-sm text-stone-600">Vos plus belles découvertes commenceront ici. Ajoutez votre première envie !</p>}
+          </article>
+        </section>
+
+        <form className="mk-chat" onSubmit={(e) => {
+          e.preventDefault();
+          const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+          router.push(`/trip/${id}/envies${q ? `?ask=${encodeURIComponent(q)}` : ""}`);
+        }}>
+          <Kirby className="mk-chat-kirby" />
+          <div className="mk-chat-main">
+            <span className="mk-bubble">Parlez-moi de vos envies !</span>
+            <div className="mk-chat-form">
+              <input name="q" maxLength={1000} placeholder="Ex: Visiter la tour de Tokyo, manger des ramen..." aria-label="Parlez-moi de vos envies" />
+              <button className="mk-send" aria-label="Envoyer"><Send size={26} /></button>
             </div>
           </div>
-          <div className="dashboard-trip-progress"><strong>Votre voyage est à <b>{pct}%</b></strong><div><span style={{width: pct + "%"}} /></div><Kirby mood="happy" className="w-16" /></div>
-        </article>
+        </form>
 
-        <article className="dashboard-wishes-panel">
-          <div className="dashboard-panel-heading">
-            <h2><span>★</span> Mes envies</h2>
-            <Link href={`/trip/${id}/envies`}>Voir tout →</Link>
-          </div>
-          <div className="dashboard-wishes-row">
-            {activities.slice(0, 3).map((a) => (
-              <Link key={a.id} href={`/trip/${id}/envies`} className="dashboard-wish-tile">
-                <div className="dashboard-wish-image"><PlaceThumbnail name={a.name} place={a.place} city={a.city} category={a.category} /></div>
-                <strong>{a.name}</strong>
-                <small>{[a.city, a.place].filter(Boolean).join(" · ") || "À découvrir"}</small>
-              </Link>
-            ))}
-            <Link href={`/trip/${id}/envies`} className="dashboard-add-wish"><span>＋</span>Ajouter une envie</Link>
-          </div>
-          {!activities.length && <p className="dashboard-empty-note">Vos plus belles découvertes commenceront ici. Ajoutez votre première envie !</p>}
-        </article>
-      </section>
-
-      <Link href={"/trip/" + id + "/envies"} className="dashboard-assistant">
-        <div className="dashboard-assistant-kirby"><Kirby mood="celebrate" className="w-24 sm:w-28" /></div>
-        <div className="dashboard-assistant-content">
-          <strong>Prêt pour de nouvelles aventures ?</strong>
-          <span>Explorez, découvrez, et ajoutez encore plus d'envies à votre voyage !</span>
-        </div>
-        <span className="dashboard-assistant-send">Découvrir mes envies <b>→</b></span>
-      </Link>
-
+      </div>
+      <div className="mk-footer-art" aria-hidden="true">
+        <Image src="/home/torii.jpg" alt="" width={240} height={146} className="mk-torii" />
+        <Image src="/home/waves.jpg" alt="" width={1536} height={74} className="mk-waves" />
+      </div>
+      <div className="mk-wrap">
       <details className="dashboard-management">
         <summary>Gérer les détails du voyage et les participants</summary>
         {isOwner ? (
@@ -208,6 +235,7 @@ function TripPage() {
         <section className="space-y-2 text-sm"><h2 className="font-medium">Changer d&apos;appareil</h2><button className="underline" onClick={recoverLink}>Créer un lien de reconnexion (24 h, usage unique)</button>{recovery && <><code className="block break-all">{location.origin}/recover/{recovery}</code><p>Ouvre ce lien sur l&apos;autre appareil : ton identité y sera transférée et l&apos;appareil actuel la perdra.</p></>}</section>
       </details>
       {error && <p role="alert" className="px-4 text-red-700">{error}</p>}
+      </div>
     </main>
   );
 }

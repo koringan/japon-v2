@@ -1,6 +1,6 @@
 "use client";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
@@ -80,6 +80,7 @@ function ActivityForm(props: { tripId: string; initial?: Activity; draft?: Parti
 
 function Envies() {
   const { id } = useParams<{ id: string }>();
+  const ask = useSearchParams().get("ask") ?? "";
   const [people, setPeople] = useState<Person[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [votes, setVotes] = useState<Vote[]>([]);
@@ -167,7 +168,7 @@ function Envies() {
     <main className="scrapbook-page scrapbook-wishes mx-auto w-full max-w-7xl space-y-6 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
       <Link href={`/trip/${id}`} className="text-sm underline">Retour au voyage</Link>
       <div className="flex items-center justify-between gap-3"><div><p className="hand mb-1 text-lg text-red-800">旅のアイデア · Carnet d’idées</p><h1 className="trip-page-title">Nos envies <span className="font-sans text-base font-medium text-stone-500">({activities.length})</span></h1></div><Kirby outfit="heart" className="hidden w-16 sm:block" /></div>
-      <AssistantPanel tripId={id} onDraft={openDraft} onChanged={load} />
+      <AssistantPanel tripId={id} onDraft={openDraft} onChanged={load} initialText={ask} />
       {importNote && <p className="text-sm">{importNote}</p>}
       {adding ? (
         <ActivityForm key={draftKey} tripId={id} draft={draft ?? undefined} onError={setError}

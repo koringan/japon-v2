@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:smoke": "node --env-file=.env.local scripts/smoke-test.mjs"
+    "test:smoke": "node --env-file=.env.local scripts/smoke-test.mjs",
+    "test:merge": "node --experimental-strip-types --no-warnings scripts/test-merge.mjs"
   },
   "dependencies": {
     "@fontsource/shippori-mincho": "^5.3.1",

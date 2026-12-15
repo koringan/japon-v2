@@ -32,11 +32,11 @@ const queryOf = (s: Sug) => [s.place || s.name, s.city].filter(Boolean).join(", 
 
 // Une seule zone de saisie : un lien seul pré-remplit une envie ; un texte va à l'IA, qui ajoute directement
 // les lieux cités, propose des idées, répond aux questions ou modifie le programme.
-export default function AssistantPanel(props: { tripId: string; onDraft: (d: Record<string, unknown>, note: string) => void; onChanged: () => void }) {
+export default function AssistantPanel(props: { tripId: string; onDraft: (d: Record<string, unknown>, note: string) => void; onChanged: () => void; initialText?: string }) {
   const { tripId, onDraft, onChanged } = props;
   const [people, setPeople] = useState<Person[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(props.initialText ?? "");
   const [reply, setReply] = useState("");
   const [suggestions, setSuggestions] = useState<Sug[]>([]);
   const [proposal, setProposal] = useState<Proposal | null>(null);
@@ -159,7 +159,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
             <Kirby mood="happy" outfit="traveler" className={busy ? "w-8 kirby-walking" : "w-8"} />
             {busy ? "Kirby réfléchit…" : "Envoyer"}
           </button>
-          <span className="text-xs text-stone-500">Rien n'est ajouté ni modifié sans ton accord.</span>
+          <span className="text-xs text-stone-500">Rien n&apos;est ajouté ni modifié sans ton accord.</span>
         </div>
         {busy && status && <p className="text-sm text-stone-500">{status}</p>}
       </form>
@@ -181,7 +181,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
           </div>
         </div>
       ))}
-      {suggestions.length > 0 && <p className="text-xs text-stone-500">Choisis les idées qui vous intéressent : elles ne seront ajoutées qu'après ton clic. Vérifie les détails avant validation.</p>}
+      {suggestions.length > 0 && <p className="text-xs text-stone-500">Choisis les idées qui vous intéressent : elles ne seront ajoutées qu&apos;après ton clic. Vérifie les détails avant validation.</p>}
 
       {proposal && (
         <div className="japan-panel space-y-2 p-3 text-sm">
