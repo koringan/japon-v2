@@ -8,47 +8,37 @@ type PlaceImage = { url: string; page: string; credit: string; license: string }
 type CommonsPage = {
   title: string;
   imageinfo?: Array<{
-    thumburl?: string; url?: string; descriptionurl?: string;
+    thumburl?: string;
+    url?: string;
+    descriptionurl?: string;
+    mime?: string;
+    width?: number;
+    height?: number;
     extmetadata?: {
       Artist?: { value?: string };
       LicenseShortName?: { value?: string };
       ImageDescription?: { value?: string };
+      ObjectName?: { value?: string };
     };
   }>;
 };
 
-const imageCache = new Map<string, PlaceImage | null>();
-const pendingImages = new Map<string, Promise<PlaceImage | null>>();
+const imageCache = new Map<string, PlaceImage[]>();
+const pendingImages = new Map<string, Promise<PlaceImage[]>>();
 const STOP_WORDS = new Set([
   "the", "of", "and", "in", "at", "on", "to", "for", "de", "du", "des", "la", "le", "les",
-  "japan", "japon", "japanese", "tokyo", "kyoto", "osaka", "japan", "prefecture", "city",
-  "station", "district", "near", "view", "photo", "image",
+  "japan", "japon", "japanese", "tokyo", "kyoto", "osaka", "prefecture", "city", "station",
+  "district", "near", "view", "photo", "image", "file", "commons",
 ]);
+const BAD_FILE = /(map|logo|icon|flag|diagram|chart|symbol|coat.of.arms|screenshot|poster|drawing|illustration|交通|地図)/i;
 
-function tokens(value: string) {
+function normalize(value: string) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word.length > 2 && !STOP_WORDS.has(word));
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
-function scoreCandidate(page: CommonsPage, name: string, place?: string | null, city?: string | null) {
-  const info = page.imageinfo?.[0];
-  const searchable = [page.title, info?.extmetadata?.ImageDescription?.value ?? ""].join(" ");
-  const found = new Set(tokens(searchable));
-  const nameWords = [...new Set(tokens(name))];
-  const placeWords = [...new Set(tokens(place ?? ""))];
-  const cityWords = [...new Set(tokens(city ?? ""))];
-  if (!nameWords.length) return -1;
-
-  const nameMatches = nameWords.filter((word) => found.has(word)).length;
-  const nameCoverage = nameMatches / nameWords.length;
-  // Le nom de l'activité est prioritaire : la ville seule ne suffit jamais à valider une photo.
-  const minimumCoverage = nameWords.length === 1 ? 1 : 0.5;
-  if (nameCoverage < minimumCoverage) return -1;
-
-  const placeMatches = placeWords.filter((word) => found.has(word)).length;
-  const cityMatches = cityWords.filter((word) => found.has(word)).length;
-  return nameMatches * 10 + placeMatches * 3 + cityMatches;
+function tokens(value: string) {
+  return normalize(value).split(/\s+/).filter((word) => word.length > 2 && !STOP_WORDS.has(word));
 }
 
 function cleanHtml(value: string) {
@@ -56,62 +46,111 @@ function cleanHtml(value: string) {
     .replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 }
 
+function scoreCandidate(page: CommonsPage, name: string, place?: string | null, city?: string | null) {
+  const info = page.imageinfo?.[0];
+  const title = normalize(page.title.replace(/^File:/i, "").replace(/\.[^.]+$/, ""));
+  const description = normalize([
+    info?.extmetadata?.ImageDescription?.value ?? "",
+    info?.extmetadata?.ObjectName?.value ?? "",
+  ].join(" "));
+  const searchable = `${title} ${description}`;
+  const nameNorm = normalize(name);
+  const nameWords = [...new Set(tokens(name))];
+  const placeWords = [...new Set(tokens(place ?? ""))];
+  const cityWords = [...new Set(tokens(city ?? ""))];
+  if (!nameWords.length) return -1;
+
+  const titlePhrase = nameNorm.length >= 4 && title.includes(nameNorm);
+  const descPhrase = nameNorm.length >= 4 && description.includes(nameNorm);
+  const found = new Set(tokens(searchable));
+  const matches = nameWords.filter((word) => found.has(word)).length;
+  const coverage = matches / nameWords.length;
+
+  // Pour les noms courts ou ambigus, une simple correspondance d'un mot ne suffit pas.
+  const minimum = nameWords.length === 1 ? 1 : Math.max(0.6, nameWords.length >= 4 ? 0.5 : 0.67);
+  if (!titlePhrase && !descPhrase && coverage < minimum) return -1;
+
+  const placeMatches = placeWords.filter((word) => found.has(word)).length;
+  const cityMatches = cityWords.filter((word) => found.has(word)).length;
+  const dimensions = info?.width && info?.height ? Math.min(info.width, info.height) : 0;
+  if (dimensions && (dimensions < 240 || Math.max(info!.width!, info!.height!) < 320)) return -1;
+
+  return (titlePhrase ? 35 : 0) + (descPhrase ? 18 : 0) + matches * 9
+    + placeMatches * 2 + cityMatches + Math.min(dimensions / 1000, 3);
+}
+
 async function searchCommons(query: string, name: string, place?: string | null, city?: string | null) {
   const params = new URLSearchParams({
     action: "query", generator: "search", gsrsearch: query, gsrnamespace: "6",
-    gsrlimit: "20", prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "640",
-    format: "json", origin: "*",
+    gsrlimit: "30", prop: "imageinfo", iiprop: "url|extmetadata|size|mime",
+    iiurlwidth: "720", format: "json", origin: "*",
   });
   const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params.toString()}`);
-  if (!response.ok) return null;
+  if (!response.ok) return [];
   const data = await response.json();
   const pages = Object.values(data?.query?.pages ?? {}) as CommonsPage[];
-  const ranked = pages
+
+  return pages
     .filter((page) => /\.(jpe?g|png|webp)$/i.test(page.title))
-    .filter((page) => !/(map|logo|icon|flag|diagram|chart|symbol|coat.of.arms|screenshot)/i.test(page.title))
+    .filter((page) => !BAD_FILE.test(page.title))
+    .filter((page) => {
+      const info = page.imageinfo?.[0];
+      return info && (!info.mime || info.mime.startsWith("image/"));
+    })
     .map((page) => ({ page, score: scoreCandidate(page, name, place, city) }))
     .filter((candidate) => candidate.score >= 0)
-    .sort((a, b) => b.score - a.score);
-
-  for (const candidate of ranked) {
-    const info = candidate.page.imageinfo?.[0];
-    const url = info?.thumburl ?? info?.url;
-    if (!url || !info?.descriptionurl) continue;
-    return {
-      url, page: info.descriptionurl,
-      credit: cleanHtml(info.extmetadata?.Artist?.value ?? "Wikimedia Commons") || "Wikimedia Commons",
-      license: cleanHtml(info.extmetadata?.LicenseShortName?.value ?? "Licence sur Wikimedia Commons"),
-    } satisfies PlaceImage;
-  }
-  return null;
+    .sort((a, b) => b.score - a.score)
+    .map(({ page, score }) => {
+      const info = page.imageinfo?.[0];
+      const url = info?.thumburl ?? info?.url;
+      if (!url || !info?.descriptionurl) return null;
+      return {
+        url,
+        page: info.descriptionurl,
+        credit: cleanHtml(info.extmetadata?.Artist?.value ?? "Wikimedia Commons") || "Wikimedia Commons",
+        license: cleanHtml(info.extmetadata?.LicenseShortName?.value ?? "Licence sur Wikimedia Commons"),
+      } satisfies PlaceImage;
+    })
+    .filter((image): image is PlaceImage => Boolean(image));
 }
 
-async function findPlaceImage(name: string, place?: string | null, city?: string | null) {
+async function findPlaceImages(name: string, place?: string | null, city?: string | null) {
   const key = [name, place, city].filter(Boolean).join("|").toLowerCase();
-  if (imageCache.has(key)) return imageCache.get(key) ?? null;
+  if (imageCache.has(key)) return imageCache.get(key) ?? [];
   const pending = pendingImages.get(key);
   if (pending) return pending;
 
-  const exactName = `filetype:bitmap "${name}"`;
+  const exact = `"${name}"`;
   const queries = [
-    [exactName, city].filter(Boolean).join(" "),
-    [exactName, place, city].filter(Boolean).join(" "),
-    [`filetype:bitmap "${name}" Japan`, place].filter(Boolean).join(" "),
+    [exact, place, city, "Japan"].filter(Boolean).join(" "),
+    [exact, city, "Japan"].filter(Boolean).join(" "),
+    [name, place, city, "Japan"].filter(Boolean).join(" "),
+    [name, city, "Japan"].filter(Boolean).join(" "),
   ];
+
   const request = (async () => {
+    const collected = new Map<string, { image: PlaceImage; score: number }>();
     for (const query of [...new Set(queries)]) {
       try {
-        const image = await searchCommons(query, name, place, city);
-        if (image) return image;
+        const results = await searchCommons(query, name, place, city);
+        for (const image of results) {
+          const score = scoreCandidate({
+            title: image.page,
+            imageinfo: [{ extmetadata: { ImageDescription: { value: image.credit } } }],
+          }, name, place, city);
+          // La validation du nom a déjà été faite lors du classement de la requête.
+          const existing = collected.get(image.url);
+          if (!existing || score > existing.score) collected.set(image.url, { image, score });
+        }
       } catch {
-        // Une requête Commons peut échouer : on tente la formulation suivante.
+        // Une source indisponible ne doit pas empêcher les autres formulations d'être essayées.
       }
     }
-    return null;
-  })().then((image) => {
-    imageCache.set(key, image);
+    return [...collected.values()].map((item) => item.image).slice(0, 8);
+  })().then((images) => {
+    imageCache.set(key, images);
     pendingImages.delete(key);
-    return image;
+    return images;
   });
   pendingImages.set(key, request);
   return request;
@@ -122,33 +161,40 @@ export default function PlaceThumbnail({
 }: {
   name: string; place?: string | null; city?: string | null; category: string; size?: number;
 }) {
-  const [image, setImage] = useState<PlaceImage | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [images, setImages] = useState<PlaceImage[]>([]);
+  const [imageIndex, setImageIndex] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    setImage(null);
-    setFailed(false);
+    setImages([]);
+    setImageIndex(0);
     setLoading(true);
-    findPlaceImage(name, place, city).then((result) => {
+    findPlaceImages(name, place, city).then((results) => {
       if (!active) return;
-      setImage(result);
+      setImages(results);
+      setLoading(false);
+    }).catch(() => {
+      if (!active) return;
+      setImages([]);
       setLoading(false);
     });
     return () => { active = false; };
   }, [name, place, city]);
 
-  const hasImage = image && !failed;
+  const image = images[imageIndex] ?? null;
+  const hasImage = Boolean(image);
+
   return (
     <div className="shrink-0" style={{ width: size }}>
       <div className="relative overflow-hidden rounded-xl border border-stone-200 bg-[#f8e9e9]" style={{ width: size, height: size }}>
-        {hasImage ? (
+        {image ? (
           <a href={image.page} target="_blank" rel="noopener noreferrer"
             title={`Crédit : ${image.credit} · Licence : ${image.license}`}
             aria-label={`Voir la photo de ${name} et ses crédits`}>
             <img src={image.url} alt={`Photo de ${name}`} loading="lazy"
-              onError={() => setFailed(true)} className="h-full w-full object-cover" />
+              onError={() => setImageIndex((index) => index + 1)}
+              className="h-full w-full object-cover" />
           </a>
         ) : (
           <div className="grid h-full w-full place-items-center" aria-label={loading ? `Recherche d'une photo de ${name}` : `Aucune photo fiable trouvée pour ${name}`}>
@@ -163,7 +209,7 @@ export default function PlaceThumbnail({
           </div>
         )}
       </div>
-      {hasImage && (
+      {hasImage && image && (
         <a href={image.page} target="_blank" rel="noopener noreferrer"
           title={`Crédit : ${image.credit} · Licence : ${image.license}`}
           className="mt-1 block truncate text-[9px] text-stone-500 underline decoration-dotted">
