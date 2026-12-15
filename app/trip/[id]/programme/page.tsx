@@ -58,6 +58,7 @@ function Programme() {
   const [constraints, setConstraints] = useState("");
   const [busy, setBusy] = useState(false);
   const [cached, setCached] = useState(false);
+  const [note, setNote] = useState("");
   const [cmpId, setCmpId] = useState("");
   const [acts, setActs] = useState<Record<string, ActInfo>>({});
   const [trip, setTrip] = useState<{ arrival_place?: string | null; departure_place?: string | null } | null>(null);
@@ -186,21 +187,24 @@ function Programme() {
     }).catch(() => {});
   }, [id]);
 
-  async function generate(force: boolean) {
+  async function generate(force: boolean, fresh = false) {
     setBusy(true);
     setError("");
+    setNote("");
     try {
       const { data } = await supabase().auth.getSession();
       const res = await fetch(`/api/trips/${id}/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}` },
-        body: JSON.stringify({ constraints, force }),
+        body: JSON.stringify({ constraints, force, fresh }),
       });
       const out = await res.json();
       if (!res.ok) throw new Error(out.error ?? "Erreur");
       await loadVersions();
       setSelected(out.version_id);
       setCached(!!out.cached);
+      if (out.updated) setNote(`${out.added} envie${out.added > 1 ? "s" : ""} ajoutée${out.added > 1 ? "s" : ""} au programme (nouvelle version, l'ancienne reste restaurable).${out.remaining ? ` ${out.remaining} n'${out.remaining > 1 ? "ont" : "a"} pas trouvé de place.` : ""}`);
+      else if (out.unchanged) setNote(out.unplaceable ? "Aucune place raisonnable trouvée pour les nouvelles envies : place-les à la main ou repars de zéro." : "Le programme est déjà à jour : toutes les envies y sont placées.");
     } catch (e) {
       setError(friendlyError((e as Error).message));
     }
@@ -228,8 +232,15 @@ function Programme() {
         <textarea value={constraints} onChange={(e) => setConstraints(e.target.value)} className={input}
           placeholder="Contraintes pour l'IA (ex. : Tokyo du 3 au 7 puis Kyoto, rythme tranquille, pas de réveil avant 9 h)" />
         <button disabled={busy} className={button} onClick={() => generate(false)}>
-          {busy ? "Génération en cours (jusqu'à une minute)…" : "Générer le programme"}
+          {busy ? "Un instant…" : versions.length > 0 ? "Actualiser le programme" : "Générer le programme"}
         </button>
+        {versions.length > 0 && (
+          <p className="text-sm text-stone-600">
+            L&apos;actualisation conserve votre programme et y place seulement les nouvelles envies.{" "}
+            <button className="underline" onClick={() => { if (confirm("Repartir de zéro crée un programme entièrement nouveau (l'ancien reste dans les versions). Continuer ?")) generate(false, true); }}>Repartir de zéro</button>
+          </p>
+        )}
+        {note && <p className="text-sm">{note}</p>}
         {geo.acts > geo.located && (
           <p className="text-sm text-red-800">
             {geo.acts - geo.located} envie(s) sans position : le regroupement par proximité sera moins précis.{" "}

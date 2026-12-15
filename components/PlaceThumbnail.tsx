@@ -219,3 +219,13 @@ export default function PlaceThumbnail({
     </div>
   );
 }
+
+// Adaptateur pour la nouvelle page d'accueil : conserve le moteur photo amélioré.
+export function PlacePhoto({ name, place, city, category }: {
+  name: string;
+  place?: string | null;
+  city?: string | null;
+  category: string;
+}) {
+  return <PlaceThumbnail name={name} place={place} city={city} category={category} size={180} />;
+}
