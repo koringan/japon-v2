@@ -8,6 +8,7 @@ import type { Map as MLMap, Marker, GeoJSONSource } from "maplibre-gl";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import { CATEGORIES, STATUSES, label } from "@/lib/activities";
 import { mapsSearchUrl } from "@/lib/maps";
+import { geocodeActivity, sleep } from "@/lib/geocode";
 import PageHero from "@/components/PageHero";
 import PageFooterArt from "@/components/PageFooterArt";
 
@@ -18,13 +19,14 @@ type Day = { id: string; day_date: string };
 type Item = { day_id: string; slot: string; activity_id: string | null };
 
 const SLOT_ORDER = ["matin", "midi", "apres_midi", "soir"];
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function Carte() {
   const { id } = useParams<{ id: string }>();
   const mapDiv = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
-  const markers = useRef<Marker[]>([]);
+  // Un repère par envie, indexé par identifiant : un rechargement ne recrée que ce qui a changé (pas de clignotement, pas de glisser interrompu).
+  const markers = useRef<Map<string, { marker: Marker; color: string }>>(new Map());
+  const dragging = useRef(false);
   const fitted = useRef("");
   const [mapGen, setMapGen] = useState(0);
   const [people, setPeople] = useState<Person[]>([]);
@@ -66,19 +68,26 @@ function Carte() {
     const sb = supabase();
     let ch: RealtimeChannel | undefined;
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Plusieurs événements d'affilée ne déclenchent qu'un seul rechargement.
+    const reload = () => {
+      clearTimeout(timer);
+      timer = setTimeout(load, 400);
+    };
     ensureSession()
       .then(async () => {
         await load();
         if (cancelled) return;
         ch = sb.channel(`carte-${id}`);
         for (const table of ["activities", "locations", "itinerary_versions"]) {
-          ch.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, load);
+          ch.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, reload);
         }
         ch.subscribe();
       })
       .catch((e) => setError(friendlyError(e.message)));
     return () => {
       cancelled = true;
+      clearTimeout(timer);
       if (ch) sb.removeChannel(ch);
     };
   }, [id, load]);
@@ -86,6 +95,7 @@ function Carte() {
   useEffect(() => {
     let map: MLMap | undefined;
     let gone = false;
+    const store = markers.current;
     import("maplibre-gl").then((ml) => {
       if (gone || !mapDiv.current) return;
       map = new ml.Map({
@@ -108,6 +118,7 @@ function Carte() {
       gone = true;
       map?.remove();
       mapRef.current = null;
+      store.clear(); // les repères appartenaient à cette carte ; la prochaine les recrée
     };
   }, []);
 
@@ -130,17 +141,40 @@ function Carte() {
     let gone = false;
     import("maplibre-gl").then((ml) => {
       if (gone) return;
-      markers.current.forEach((m) => m.remove());
-      markers.current = [];
+      const live = new Set(placed.map((a) => a.id));
+      for (const [aid, e] of markers.current) {
+        if (!live.has(aid)) {
+          e.marker.remove();
+          markers.current.delete(aid);
+        }
+      }
       const bounds = new ml.LngLatBounds();
       for (const a of placed) {
         const l = locOf(a.id)!;
-        const m = new ml.Marker({ color: people.find((p) => p.id === a.author_id)?.color ?? "#555555", draggable: true })
-          .setLngLat([l.lon, l.lat])
-          .setPopup(new ml.Popup({ offset: 25 }).setText(`${a.name} · ${label(CATEGORIES, a.category)} · position ${l.status === "verified" ? "vérifiée" : "estimée"}`))
-          .addTo(map);
-        m.on("dragend", () => patch(a.id, { lat: m.getLngLat().lat, lon: m.getLngLat().lng, source: "manual", status: "verified" }));
-        markers.current.push(m);
+        const color = people.find((p) => p.id === a.author_id)?.color ?? "#555555";
+        const text = `${a.name} · ${label(CATEGORIES, a.category)} · position ${l.status === "verified" ? "vérifiée" : "estimée"}`;
+        let e = markers.current.get(a.id);
+        if (e && e.color !== color) {
+          e.marker.remove();
+          markers.current.delete(a.id);
+          e = undefined;
+        }
+        if (!e) {
+          const m = new ml.Marker({ color, draggable: true })
+            .setLngLat([l.lon, l.lat])
+            .setPopup(new ml.Popup({ offset: 25 }).setText(text))
+            .addTo(map);
+          m.on("dragstart", () => { dragging.current = true; });
+          m.on("dragend", () => {
+            dragging.current = false;
+            patch(a.id, { lat: m.getLngLat().lat, lon: m.getLngLat().lng, source: "manual", status: "verified" });
+          });
+          markers.current.set(a.id, { marker: m, color });
+        } else {
+          const at = e.marker.getLngLat();
+          if (!dragging.current && (Math.abs(at.lng - l.lon) > 1e-9 || Math.abs(at.lat - l.lat) > 1e-9)) e.marker.setLngLat([l.lon, l.lat]);
+          e.marker.getPopup()?.setText(text);
+        }
         bounds.extend([l.lon, l.lat]);
       }
       const key = placed.map((a) => a.id).join();
@@ -170,7 +204,7 @@ function Carte() {
     map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 60, maxZoom: 14 });
   }, [day, items, locs, mapGen]);
 
-  // Nominatim : 1 requête par seconde au maximum, depuis le navigateur (en-tête Referer), résultats conservés en base.
+  // Nominatim : 1 requête par seconde au maximum, depuis le navigateur (en-tête Referer), résultats conservés en base (lib/geocode.ts).
   async function geocode() {
     setError("");
     const failed: string[] = [];
@@ -179,17 +213,7 @@ function Carte() {
       setProgress(`Géolocalisation ${n + 1}/${missing.length} : ${a.name}`);
       const q = [a.place || a.name, a.city].filter(Boolean).join(", ");
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=jp&extratags=1&accept-language=fr&q=${encodeURIComponent(q)}`);
-        const r = res.ok ? (await res.json())[0] : null;
-        if (!r) failed.push(a.name);
-        else {
-          const { error } = await supabase().from("locations").upsert({
-            activity_id: a.id, trip_id: id, lat: Number(r.lat), lon: Number(r.lon), label: String(r.display_name).slice(0, 300),
-            opening_hours: r.extratags?.opening_hours ? String(r.extratags.opening_hours).slice(0, 300) : null,
-            source: "nominatim", status: "estimated",
-          }, { onConflict: "activity_id" });
-          if (error) throw error;
-        }
+        if (!(await geocodeActivity(id, a.id, q))) failed.push(a.name);
       } catch {
         failed.push(a.name);
       }

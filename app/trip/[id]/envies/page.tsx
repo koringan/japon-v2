@@ -44,6 +44,12 @@ function ActivityForm(props: { tripId: string; initial?: Activity; draft?: Parti
           p_category: v.category, p_duration_min: v.duration_min, p_budget_eur: v.budget_eur, p_url: v.url,
           p_priority: f.get("priority"),
         });
+    if (!error && initial && (v.name !== initial.name || v.place !== (initial.place || null) || v.city !== (initial.city || null))) {
+      // Le lieu a changé : l'ancienne position estimée n'est plus la bonne. On la supprime pour qu'elle soit recalculée
+      // (la carte géolocalise les envies sans position). Une position placée à la main est conservée.
+      const stale = await sb.from("locations").delete().eq("activity_id", initial.id).neq("source", "manual");
+      if (stale.error) console.warn("Ancienne position non supprimée :", stale.error.message);
+    }
     setBusy(false);
     if (error) return onError(friendlyError(error.message));
     form.reset();
@@ -114,18 +120,25 @@ function Envies() {
   useEffect(() => {
     const sb = supabase();
     let channel: RealtimeChannel | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Plusieurs événements d'affilée (l'assistant ajoute 5 envies) ne déclenchent qu'un seul rechargement.
+    const reload = () => {
+      clearTimeout(timer);
+      timer = setTimeout(load, 400);
+    };
     ensureSession()
       .then((s) => {
         setMe(s.user.id);
         load();
         channel = sb.channel(`envies-${id}`);
         for (const table of ["activities", "votes", "comments"]) {
-          channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, load);
+          channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, reload);
         }
         channel.subscribe();
       })
       .catch((e) => setError(friendlyError(e.message)));
     return () => {
+      clearTimeout(timer);
       if (channel) sb.removeChannel(channel);
     };
   }, [id, load]);
