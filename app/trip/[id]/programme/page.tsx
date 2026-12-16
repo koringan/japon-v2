@@ -8,6 +8,8 @@ import DayCard from "@/components/DayCard";
 import ProgramEditor from "@/components/ProgramEditor";
 import PageHero from "@/components/PageHero";
 import PageFooterArt from "@/components/PageFooterArt";
+import { cacheGet, useCacheSnapshot } from "@/lib/pageCache";
+import { fetchVersionContent } from "@/lib/versionContent";
 
 const SLOTS = [["matin", "Matin"], ["midi", "Midi"], ["apres_midi", "Après-midi"], ["soir", "Soirée"]] as const;
 
@@ -36,13 +38,20 @@ function pairsOf(its: Item[]) {
   return out;
 }
 
+// Jours et créneaux en une requête (voir lib/versionContent.ts).
 async function fetchVersion(vid: string) {
-  const sb = supabase();
-  const d = await sb.from("itinerary_days").select("id,day_date,city,notes").eq("version_id", vid).order("day_date");
-  const ids = (d.data ?? []).map((x) => x.id);
-  const it = ids.length ? await sb.from("itinerary_items").select("*").in("day_id", ids).order("position") : { data: [] };
-  return { days: (d.data ?? []) as Day[], items: (it.data ?? []) as Item[] };
+  const { days, items } = await fetchVersionContent<Day, Item>(supabase(), vid, "id,day_date,city,notes", "*");
+  return { days, items };
 }
+
+// Ne remplace pas un tableau par une copie identique : évite de recalculer les trajets à chaque rafraîchissement.
+const same = <T,>(a: T, b: T) => (JSON.stringify(a) === JSON.stringify(b) ? a : b);
+
+type Snapshot = {
+  versions: Version[]; selected: string | null; days: Day[]; items: Item[]; acts: Record<string, ActInfo>;
+  trip: { arrival_place?: string | null; departure_place?: string | null } | null;
+  geo: { acts: number; located: number }; legs: Record<string, Leg>; canDelete: boolean;
+};
 
 function flat(ds: Day[], its: Item[]) {
   return its.map((i) => {
@@ -54,22 +63,25 @@ function flat(ds: Day[], its: Item[]) {
 
 function Programme() {
   const { id } = useParams<{ id: string }>();
-  const [versions, setVersions] = useState<Version[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [days, setDays] = useState<Day[]>([]);
-  const [items, setItems] = useState<Item[]>([]);
+  // Données déjà vues pendant la session : affichées tout de suite, puis rafraîchies.
+  const [seen] = useState(() => cacheGet<Snapshot>(`programme:${id}`));
+  const [versionsLoaded, setVersionsLoaded] = useState(Boolean(seen));
+  const [versions, setVersions] = useState<Version[]>(seen?.versions ?? []);
+  const [selected, setSelected] = useState<string | null>(seen?.selected ?? null);
+  const [days, setDays] = useState<Day[]>(seen?.days ?? []);
+  const [items, setItems] = useState<Item[]>(seen?.items ?? []);
   const [constraints, setConstraints] = useState("");
   const [busy, setBusy] = useState(false);
   const [cached, setCached] = useState(false);
   const [note, setNote] = useState("");
   const [cmpId, setCmpId] = useState("");
-  const [acts, setActs] = useState<Record<string, ActInfo>>({});
-  const [trip, setTrip] = useState<{ arrival_place?: string | null; departure_place?: string | null } | null>(null);
-  const [geo, setGeo] = useState({ acts: 0, located: 0 });
-  const [legs, setLegs] = useState<Record<string, Leg>>({});
+  const [acts, setActs] = useState<Record<string, ActInfo>>(seen?.acts ?? {});
+  const [trip, setTrip] = useState<{ arrival_place?: string | null; departure_place?: string | null } | null>(seen?.trip ?? null);
+  const [geo, setGeo] = useState(seen?.geo ?? { acts: 0, located: 0 });
+  const [legs, setLegs] = useState<Record<string, Leg>>(seen?.legs ?? {});
   const [cmp, setCmp] = useState<{ days: Day[]; items: Item[] } | null>(null);
   const [error, setError] = useState("");
-  const [canDelete, setCanDelete] = useState(false);
+  const [canDelete, setCanDelete] = useState(seen?.canDelete ?? false);
   const [editing, setEditing] = useState(false);
 
   const loadVersions = useCallback(async () => {
@@ -77,6 +89,7 @@ function Programme() {
     if (error) return setError(friendlyError(error.message));
     const next = data ?? [];
     setVersions(next);
+    setVersionsLoaded(true);
     setSelected((cur) => cur && next.some((v) => v.id === cur) ? cur : next[0]?.id ?? null);
   }, [id]);
 
@@ -85,9 +98,10 @@ function Programme() {
     let ch: RealtimeChannel | undefined;
     ensureSession()
       .then(async (session) => {
-        const { data: participant } = await sb.from("participants").select("role").eq("trip_id", id).eq("user_id", session.user.id).maybeSingle();
-        setCanDelete(participant?.role === "owner");
+        // Le rôle et la liste des versions partent ensemble (avant : l'un après l'autre).
         loadVersions();
+        sb.from("participants").select("role").eq("trip_id", id).eq("user_id", session.user.id).maybeSingle()
+          .then(({ data: participant }) => setCanDelete(participant?.role === "owner"));
         Promise.all([
           sb.from("activities").select("id", { count: "exact", head: true }).eq("trip_id", id),
           sb.from("locations").select("activity_id", { count: "exact", head: true }).eq("trip_id", id),
@@ -104,17 +118,17 @@ function Programme() {
 
   useEffect(() => {
     if (!selected) return;
-    (async () => {
-      const sb = supabase();
-      const d = await sb.from("itinerary_days").select("id,day_date,city,notes").eq("version_id", selected).order("day_date");
-      const ids = (d.data ?? []).map((x) => x.id);
-      const it = ids.length ? await sb.from("itinerary_items").select("*").in("day_id", ids).order("position") : { data: [], error: null };
-      const err = d.error ?? it.error;
-      if (err) setError(friendlyError(err.message));
-      setDays(d.data ?? []);
-      setItems(it.data ?? []);
-    })();
+    let active = true;
+    fetchVersionContent<Day, Item>(supabase(), selected, "id,day_date,city,notes", "*").then((r) => {
+      if (!active) return;
+      if (r.error) setError(friendlyError(r.error.message));
+      setDays((cur) => same(cur, r.days));
+      setItems((cur) => same(cur, r.items));
+    });
+    return () => { active = false; };
   }, [selected]);
+
+  useCacheSnapshot(`programme:${id}`, { versions, selected, days, items, acts, trip, geo, legs, canDelete } satisfies Snapshot, versionsLoaded && !error);
 
   useEffect(() => {
     const all = days.flatMap((d) => pairsOf(items.filter((i) => i.day_id === d.id))).slice(0, 200);
@@ -366,7 +380,7 @@ function Programme() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-2xl p-6">Chargement…</main>}>
+    <Suspense fallback={<><PageHero title="Programme" /><main className="mx-auto max-w-2xl p-6">Chargement…</main></>}>
       <Programme />
     </Suspense>
   );

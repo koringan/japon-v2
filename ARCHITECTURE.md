@@ -48,6 +48,14 @@ supabase/migrations/      0001_init.sql (Phase 1), puis une migration par phase
 6. Test à plusieurs : créer un voyage, copier le lien d'invitation, l'ouvrir dans une fenêtre privée (autre participant), vérifier l'apparition en direct.
 7. Déploiement : importer le dépôt sur Vercel et y ajouter les deux variables d'environnement.
 
+## Vitesse
+
+- **Une vague de requêtes par page** : le tableau de bord envoie ses 7 requêtes ensemble ; le programme et la carte récupèrent jours et créneaux en une requête imbriquée (`lib/versionContent.ts`), avec repli automatique sur les requêtes successives si la base refuse l'imbrication.
+- **Mémoire de session** (`lib/pageCache.ts`) : revenir sur un onglet déjà vu affiche aussitôt ses dernières données, puis la page se rafraîchit. Rien n'est écrit sur disque ; le cache est vidé quand on quitte ou supprime un voyage.
+- **Bannière en route dès le premier octet** : les pages du voyage affichent la bannière (image prioritaire) dans leur écran de chargement au lieu d'un simple « Chargement… », ce qui avance l’affichage de l’image d’environ 0,8 s en simulation mobile lente.
+- **Connexion anticipée** à Supabase (`preconnect` dans `app/layout.tsx`, envoyé en en-tête HTTP `Link`).
+- Analyse du poids du JavaScript : `npx next analyze --output` (le gros du poids est React/Next ; le code de l'application pèse ~20 ko compressés par page).
+
 ## Google Maps Platform (optionnel)
 - Serveur : `lib/server/places.ts` et `app/api/trips/[id]/places/route.ts` appellent Places API (New) avec `GOOGLE_MAPS_API_KEY`. Recherche d'identifiant et références de photos en SKU « IDs Only » (gratuit) ; seul le téléchargement d'une photo et la recherche « À proximité » sont facturés, sous un budget par voyage et par 24 h (`reserve_places_units`, migration 0014, variable `GOOGLE_PLACES_DAILY_UNITS`).
 - Conservation : seul le place ID est gardé (table `place_refs`) ; photos, noms de photos, notes et coordonnées Google ne sont jamais stockés, seulement affichés (mémoire de la page).

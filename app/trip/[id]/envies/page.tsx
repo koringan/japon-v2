@@ -12,6 +12,7 @@ import NearbyInline from "@/components/NearbyInline";
 import PageHero from "@/components/PageHero";
 import PageFooterArt from "@/components/PageFooterArt";
 import { mapsSearchUrl } from "@/lib/maps";
+import { cacheGet, useCacheSnapshot } from "@/lib/pageCache";
 
 type Person = { id: string; user_id: string; display_name: string; color: string; role: string };
 type Activity = {
@@ -90,10 +91,13 @@ function ActivityForm(props: { tripId: string; initial?: Activity; draft?: Parti
 function Envies() {
   const { id } = useParams<{ id: string }>();
   const ask = useSearchParams().get("ask") ?? "";
-  const [people, setPeople] = useState<Person[]>([]);
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [votes, setVotes] = useState<Vote[]>([]);
-  const [comments, setComments] = useState<Comment[]>([]);
+  // Données déjà vues pendant la session : affichées tout de suite, puis rafraîchies par load().
+  const [seen] = useState(() => cacheGet<{ people: Person[]; activities: Activity[]; votes: Vote[]; comments: Comment[] }>(`envies:${id}`));
+  const [people, setPeople] = useState<Person[]>(seen?.people ?? []);
+  const [activities, setActivities] = useState<Activity[]>(seen?.activities ?? []);
+  const [votes, setVotes] = useState<Vote[]>(seen?.votes ?? []);
+  const [comments, setComments] = useState<Comment[]>(seen?.comments ?? []);
+  const [loaded, setLoaded] = useState(Boolean(seen));
   const [me, setMe] = useState("");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -116,6 +120,7 @@ function Envies() {
     setActivities(a.data ?? []);
     setVotes(v.data ?? []);
     setComments(c.data ?? []);
+    setLoaded(true);
   }, [id]);
 
   useEffect(() => {
@@ -143,6 +148,8 @@ function Envies() {
       if (channel) sb.removeChannel(channel);
     };
   }, [id, load]);
+
+  useCacheSnapshot(`envies:${id}`, { people, activities, votes, comments }, loaded && !error);
 
   const mine = people.find((p) => p.user_id === me);
   const isOwner = mine?.role === "owner";
@@ -284,7 +291,7 @@ function Envies() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-2xl p-6">Chargement…</main>}>
+    <Suspense fallback={<><PageHero title="Nos envies" /><main className="mx-auto max-w-2xl p-6">Chargement…</main></>}>
       <Envies />
     </Suspense>
   );

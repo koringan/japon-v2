@@ -11,6 +11,8 @@ import PageHero from "@/components/PageHero";
 import TripMap from "@/components/maps/TripMap";
 import type { MapMarker, MapPoint } from "@/components/maps/types";
 import PageFooterArt from "@/components/PageFooterArt";
+import { cacheGet, useCacheSnapshot } from "@/lib/pageCache";
+import { fetchLatestVersionContent } from "@/lib/versionContent";
 
 type Person = { id: string; display_name: string; color: string };
 type Activity = { id: string; author_id: string; name: string; city: string | null; place: string | null; category: string; status: string };
@@ -22,11 +24,14 @@ const SLOT_ORDER = ["matin", "midi", "apres_midi", "soir"];
 
 function Carte() {
   const { id } = useParams<{ id: string }>();
-  const [people, setPeople] = useState<Person[]>([]);
-  const [acts, setActs] = useState<Activity[]>([]);
-  const [locs, setLocs] = useState<Loc[]>([]);
-  const [days, setDays] = useState<Day[]>([]);
-  const [items, setItems] = useState<Item[]>([]);
+  // Données déjà vues pendant la session : affichées tout de suite, puis rafraîchies par load().
+  const [seen] = useState(() => cacheGet<{ people: Person[]; acts: Activity[]; locs: Loc[]; days: Day[]; items: Item[] }>(`carte:${id}`));
+  const [loaded, setLoaded] = useState(Boolean(seen));
+  const [people, setPeople] = useState<Person[]>(seen?.people ?? []);
+  const [acts, setActs] = useState<Activity[]>(seen?.acts ?? []);
+  const [locs, setLocs] = useState<Loc[]>(seen?.locs ?? []);
+  const [days, setDays] = useState<Day[]>(seen?.days ?? []);
+  const [items, setItems] = useState<Item[]>(seen?.items ?? []);
   const [f, setF] = useState({ category: "", city: "", author: "", status: "" });
   const [day, setDay] = useState("");
   const [progress, setProgress] = useState("");
@@ -34,27 +39,21 @@ function Carte() {
 
   const load = useCallback(async () => {
     const sb = supabase();
-    const [p, a, l, v] = await Promise.all([
+    // Tout part en même temps, programme compris (jours et créneaux imbriqués dans une seule requête).
+    const [p, a, l, c] = await Promise.all([
       sb.from("participants").select("id,display_name,color").eq("trip_id", id),
       sb.from("activities").select("id,author_id,name,city,place,category,status").eq("trip_id", id).order("created_at"),
       sb.from("locations").select("*").eq("trip_id", id),
-      sb.from("itinerary_versions").select("id").eq("trip_id", id).order("version_no", { ascending: false }).limit(1).maybeSingle(),
+      fetchLatestVersionContent<Day, Item>(sb, id, "id,day_date", "day_id,slot,activity_id"),
     ]);
     const err = p.error ?? a.error ?? l.error;
     if (err) setError(friendlyError(err.message));
     setPeople(p.data ?? []);
     setActs(a.data ?? []);
     setLocs(l.data ?? []);
-    if (v.data) {
-      const d = await sb.from("itinerary_days").select("id,day_date").eq("version_id", v.data.id).order("day_date");
-      const ids = (d.data ?? []).map((x) => x.id);
-      const it = ids.length ? await sb.from("itinerary_items").select("day_id,slot,activity_id").in("day_id", ids).order("position") : { data: [] };
-      setDays(d.data ?? []);
-      setItems(it.data ?? []);
-    } else {
-      setDays([]);
-      setItems([]);
-    }
+    setDays(c.days);
+    setItems(c.items);
+    setLoaded(true);
   }, [id]);
 
   useEffect(() => {
@@ -84,6 +83,8 @@ function Carte() {
       if (ch) sb.removeChannel(ch);
     };
   }, [id, load]);
+
+  useCacheSnapshot(`carte:${id}`, { people, acts, locs, days, items }, loaded && !error);
 
   const cities = [...new Set(acts.map((a) => a.city).filter(Boolean))] as string[];
   const shown = acts.filter((a) => (!f.category || a.category === f.category) && (!f.city || a.city === f.city) &&
@@ -199,7 +200,7 @@ function Carte() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-3xl p-6">Chargement…</main>}>
+    <Suspense fallback={<><PageHero title="Carte" /><main className="mx-auto max-w-3xl p-6">Chargement…</main></>}>
       <Carte />
     </Suspense>
   );

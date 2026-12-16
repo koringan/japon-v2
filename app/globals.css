@@ -369,7 +369,6 @@ main > h1::after, .wave-title::after {
 .home-page { overflow: hidden; background: #faf4e9; }
 .home-hero { position: relative; min-height: min(760px, calc(100svh - 64px)); isolation: isolate; overflow: hidden; color: #fffaf1; background: #27394b; }
 .home-hero-photo, .home-hero-shade { position: absolute; inset: 0; z-index: -2; }
-.home-hero-photo { background-image: url("https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=2200&q=90"); background-position: center 48%; background-size: cover; transform: scale(1.015); }
 .home-hero-shade { z-index: -1; background: linear-gradient(90deg, rgb(20 30 39 / .82) 0%, rgb(28 39 48 / .63) 43%, rgb(30 37 44 / .12) 100%), linear-gradient(0deg, rgb(18 28 37 / .35), transparent 40%); }
 .home-hero-inner { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(240px, .85fr); align-items: center; gap: 2rem; width: min(1120px, calc(100% - 3rem)); min-height: min(690px, calc(100svh - 64px)); margin-inline: auto; padding-block: 5rem 6rem; }
 .home-hero-copy { max-width: 650px; }
@@ -484,7 +483,6 @@ main > h1::after, .wave-title::after {
 .trip-dashboard { color: #382f2a; }
 .dashboard-hero { position: relative; min-height: 390px; overflow: hidden; border: 8px solid #fffdf8; border-radius: 24px; background: #283c50; box-shadow: 0 8px 28px rgb(75 54 37 / .12); isolation: isolate; }
 .dashboard-hero-image, .dashboard-hero-overlay { position: absolute; inset: 0; z-index: -2; }
-.dashboard-hero-image { background: url("https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=2000&q=90") center 48% / cover; }
 .dashboard-hero-overlay { z-index: -1; background: linear-gradient(90deg, rgb(24 34 44 / .78), rgb(24 34 44 / .34) 60%, rgb(24 34 44 / .08)), linear-gradient(0deg, rgb(24 34 44 / .36), transparent 40%); }
 .dashboard-hero-content { display: flex; min-height: 370px; align-items: center; justify-content: space-between; gap: 1.5rem; padding: clamp(1.4rem, 5vw, 3.5rem); color: #fffaf1; }
 .dashboard-hero-copy { max-width: 650px; }
@@ -570,7 +568,6 @@ main > h1::after, .wave-title::after {
 .site-trips-link b { color:#8d5265; }
 .trip-dashboard { width:100%; max-width:none; padding:0 clamp(16px,2.5vw,38px) 32px; color:#171e3c; }
 .dashboard-banner { position:relative; isolation:isolate; min-height:345px; margin:0 calc(clamp(16px,2.5vw,38px) * -1) 28px; overflow:hidden; display:grid; place-items:center; background:#9bc8f5; }
-.dashboard-banner-art { position:absolute; inset:0; z-index:-2; background:linear-gradient(180deg,rgba(117,180,244,.04),rgba(255,242,224,.08)),url("https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=2200&q=90") center 48%/cover; }
 .dashboard-banner:after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgba(255,226,229,.16),rgba(255,255,255,.25) 35%,rgba(255,244,232,.12)); }
 .dashboard-banner-copy { max-width:900px; padding:30px 24px; text-align:center; color:#101b40; text-shadow:0 1px 0 rgba(255,255,255,.65); }
 .dashboard-banner-copy p { font-family:"Zen Kurenaido",cursive; font-size:20px; font-weight:700; }
@@ -586,7 +583,6 @@ main > h1::after, .wave-title::after {
 .dashboard-trip-card h2,.dashboard-panel-heading h2 { display:flex; align-items:center; gap:12px; font-family:"Zen Kurenaido",cursive; font-size:27px; color:#101b3c; }
 .dashboard-trip-card h2 span,.dashboard-panel-heading h2 span { color:#ffb21f; font-size:32px; }
 .dashboard-trip-card-content { display:grid; grid-template-columns:minmax(140px,.9fr) minmax(180px,1fr); align-items:center; gap:20px; margin-top:16px; }
-.dashboard-trip-photo { min-height:182px; border-radius:18px; background:url("https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=700&q=85") center/cover; }
 .dashboard-trip-details { display:grid; gap:13px; font-size:17px; color:#17213f; }
 .dashboard-trip-details p { display:flex; align-items:center; gap:10px; }
 .dashboard-trip-details p span { color:#62647f; font-size:20px; }
