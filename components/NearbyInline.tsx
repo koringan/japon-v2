@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Beer, Coffee, ExternalLink, Landmark, Star, Utensils, type LucideIcon } from "lucide-react";
+import { Beer, Coffee, ExternalLink, Landmark, RotateCw, Star, Utensils, type LucideIcon } from "lucide-react";
 import { supabase, friendlyError } from "@/lib/supabase";
 import { geocodeActivity, sleep } from "@/lib/geocode";
-import { mapsSearchUrl } from "@/lib/maps";
+import { mapsNearbyUrl, mapsSearchUrl } from "@/lib/maps";
 import { nearbySearch } from "@/lib/placePhotos";
 import type { NearbyKind, NearbyReply } from "@/lib/nearby";
 
@@ -54,7 +54,8 @@ async function fetchNearby(tripId: string, a: Anchor, kind: NearbyKind, radius: 
 function Panel({ tripId, anchor }: { tripId: string; anchor: Anchor }) {
   const [kind, setKind] = useState<NearbyKind>("restaurant");
   const [radius, setRadius] = useState(500);
-  const key = `${anchor.id}|${anchor.name}|${anchor.place}|${anchor.city}|${radius}|${kind}`;
+  const [attempt, setAttempt] = useState(0);
+  const key = `${anchor.id}|${anchor.name}|${anchor.place}|${anchor.city}|${radius}|${kind}|${attempt}`;
   // Le résultat porte la clé de la recherche qui l'a produit : « en cours » se déduit par comparaison, sans setState dans l'effet.
   const [done, setDone] = useState<{ key: string; reply?: NearbyReply; error?: string } | null>(null);
   const current = done?.key === key ? done : null;
@@ -68,6 +69,8 @@ function Panel({ tripId, anchor }: { tripId: string; anchor: Anchor }) {
     // `anchor` est un nouvel objet à chaque rendu de la carte : seuls ses champs comptent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripId, anchor.id, anchor.name, anchor.place, anchor.city, kind, radius, key]);
+  const mapsHref = mapsNearbyUrl(kind, { name: anchor.name, place: anchor.place, city: anchor.city });
+  const kindName = KINDS.find(([k]) => k === kind)?.[1] ?? "";
 
   const reply = current?.reply;
   return (
@@ -84,8 +87,22 @@ function Panel({ tripId, anchor }: { tripId: string; anchor: Anchor }) {
           {RADII.map(([v, l]) => <option key={v} value={v}>Rayon : {l}</option>)}
         </select>
       </div>
+      <a href={mapsHref} target="_blank" rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 rounded-full border border-[#f3dad5] bg-white px-3 py-1 text-sm font-medium underline-offset-2 hover:bg-[#fff3f6]">
+        {kindName} autour : voir sur Google Maps <ExternalLink size={13} />
+      </a>
       {!current && <p className="text-sm" role="status">Recherche en cours…</p>}
-      {current?.error && <p role="alert" className="text-sm text-red-700">{current.error}</p>}
+      {current?.error && (
+        <div role="alert" className="space-y-1.5 text-sm">
+          <p className="text-red-700">{current.error}</p>
+          <p>
+            <button type="button" onClick={() => setAttempt((n) => n + 1)} className="inline-flex items-center gap-1.5 underline underline-offset-2">
+              <RotateCw size={13} />Réessayer
+            </button>
+            <span className="opacity-70"> · ou ouvre la recherche dans Google Maps (bouton ci-dessus).</span>
+          </p>
+        </div>
+      )}
       {reply?.note && <p className="text-sm text-amber-800">{reply.note}</p>}
       {reply && (reply.places.length === 0 ? (
         <p className="text-sm">Rien de référencé dans ce rayon. Élargis le rayon ou change de type.</p>
@@ -96,7 +113,7 @@ function Panel({ tripId, anchor }: { tripId: string; anchor: Anchor }) {
               <div className="min-w-0">
                 {reply.source === "google" && p.mapsUri
                   ? <a href={p.mapsUri} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">{p.name}</a>
-                  : <span className="font-medium">{p.name}</span>}
+                  : <a href={mapsSearchUrl({ name: p.name, city: anchor.city })} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">{p.name}</a>}
                 {p.type && <span className="ml-2 opacity-70">{p.type}</span>}
                 {p.altName && <span lang="ja" className="block text-xs opacity-60">{p.altName}</span>}
               </div>

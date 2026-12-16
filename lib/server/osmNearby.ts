@@ -6,9 +6,21 @@
 import type { NearbyKind, NearbyPlace } from "@/lib/nearby";
 import { haversine } from "@/lib/server/places";
 
-const ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+// Instances mondiales listées sur https://wiki.openstreetmap.org/wiki/Overpass_API. L'instance principale est réservée à un
+// usage communautaire et réputée instable (504 fréquents, fil du forum OSM de janvier à mars 2026) : les autres prennent le relais.
+const ENDPOINTS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+];
 const UA = "JapanTripPlanner/1.0 (private trip planner)";
-const ENDPOINT_TIMEOUT_MS = 12_000;
+const ENDPOINT_TIMEOUT_MS = 9_000;
+// Requêtes « couvertes » : le 2e serveur est sollicité si le 1er n'a pas répondu après ce délai, le 3e après le double. La 1re
+// réponse valable l'emporte et annule les autres : en temps normal, une seule requête part.
+const HEDGE_MS = 2_500;
+// Les données OpenStreetMap bougent peu : on garde chaque réponse 6 h (par instance du serveur, au mieux) pour ménager les serveurs publics.
+const CACHE_TTL_MS = 6 * 3600_000;
+const CACHE_MAX = 300;
 const FETCH_LIMIT = 400;
 export const RESULT_LIMIT = 15;
 
@@ -28,7 +40,8 @@ export const FILTERS: Record<NearbyKind, string[]> = {
 export function overpassQuery(kind: NearbyKind, lat: number, lon: number, radius: number) {
   const around = `(around:${Math.round(radius)},${lat.toFixed(6)},${lon.toFixed(6)})`;
   const body = FILTERS[kind].map((f) => `  nwr${f}["name"]${around};`).join("\n");
-  return `[out:json][timeout:20];\n(\n${body}\n);\nout center ${FETCH_LIMIT};`;
+  // maxsize bas : conseillé sur le forum OSM (2026) pour éviter les 504 quand les serveurs sont chargés ; amplement suffisant pour 400 résultats.
+  return `[out:json][timeout:15][maxsize:33554432];\n(\n${body}\n);\nout center ${FETCH_LIMIT};`;
 }
 
 type Element = { type?: string; id?: number; lat?: number; lon?: number; center?: { lat?: number; lon?: number }; tags?: Record<string, string> };
@@ -98,25 +111,66 @@ export function parseOverpass(elements: Element[], kind: NearbyKind, here: { lat
 
 export class OsmError extends Error {}
 
-export async function osmNearby(q: { lat: number; lon: number; radius: number; kind: NearbyKind }): Promise<NearbyPlace[]> {
-  const query = overpassQuery(q.kind, q.lat, q.lon, q.radius);
-  let last = "aucun serveur";
-  for (const url of ENDPOINTS) {
-    try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-        body: new URLSearchParams({ data: query }).toString(),
-        signal: AbortSignal.timeout(ENDPOINT_TIMEOUT_MS),
-      });
-      if (!res.ok) { last = `${new URL(url).host} : HTTP ${res.status}`; continue; }
-      const data = (await res.json().catch(() => null)) as { elements?: Element[]; remark?: string } | null;
-      // Overpass répond parfois 200 avec une « remark » (délai dépassé, mémoire) et une liste vide ou partielle.
-      if (!data || !Array.isArray(data.elements) || (data.remark && data.elements.length === 0)) { last = `${new URL(url).host} : ${data?.remark ?? "réponse illisible"}`; continue; }
-      return parseOverpass(data.elements, q.kind, { lat: q.lat, lon: q.lon });
-    } catch (e) {
-      last = `${new URL(url).host} : ${e instanceof Error ? e.message : String(e)}`;
+const cache = new Map<string, { at: number; places: NearbyPlace[] }>();
+
+const pause = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => { clearTimeout(t); reject(new OsmError("annulé")); }, { once: true });
+  });
+
+async function fetchEndpoint(url: string, query: string, cancel: AbortSignal): Promise<Element[]> {
+  const host = new URL(url).host;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      body: new URLSearchParams({ data: query }).toString(),
+      signal: AbortSignal.any([cancel, AbortSignal.timeout(ENDPOINT_TIMEOUT_MS)]),
+    });
+    if (!res.ok) throw new OsmError(`${host} : HTTP ${res.status}`);
+    const data = (await res.json().catch(() => null)) as { elements?: Element[]; remark?: string } | null;
+    // Overpass répond parfois 200 avec une « remark » (délai dépassé, mémoire) et une liste vide ou partielle.
+    if (!data || !Array.isArray(data.elements) || (data.remark && data.elements.length === 0)) {
+      throw new OsmError(`${host} : ${data?.remark ?? "réponse illisible"}`);
     }
+    return data.elements;
+  } catch (e) {
+    throw e instanceof OsmError ? e : new OsmError(`${host} : ${e instanceof Error ? e.message : String(e)}`);
   }
-  throw new OsmError(last);
+}
+
+export async function osmNearby(q: { lat: number; lon: number; radius: number; kind: NearbyKind }): Promise<NearbyPlace[]> {
+  const key = `${q.kind}|${q.lat.toFixed(4)}|${q.lon.toFixed(4)}|${Math.round(q.radius)}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.places;
+
+  const query = overpassQuery(q.kind, q.lat, q.lon, q.radius);
+  const stop = new AbortController();
+  const errors: string[] = [];
+  // Le serveur n°i démarre après i × HEDGE_MS, ou tout de suite si le précédent vient d'échouer.
+  const failed = ENDPOINTS.map(() => { let fn!: () => void; const done = new Promise<void>((r) => { fn = r; }); return { done, fn }; });
+  const attempts = ENDPOINTS.map(async (url, i) => {
+    if (i > 0) await Promise.race([pause(i * HEDGE_MS, stop.signal), failed[i - 1].done]);
+    try {
+      return await fetchEndpoint(url, query, stop.signal);
+    } catch (e) {
+      if (!stop.signal.aborted) errors.push(e instanceof Error ? e.message : String(e));
+      failed[i].fn();
+      throw e;
+    }
+  });
+  let elements: Element[];
+  try {
+    elements = await Promise.any(attempts);
+  } catch {
+    // Toutes les erreurs, pas seulement la dernière : c'est ce qui permet de savoir quel serveur répond quoi dans les journaux Vercel.
+    throw new OsmError(errors.join(" | ") || "aucun serveur");
+  } finally {
+    stop.abort();
+  }
+  const places = parseOverpass(elements, q.kind, { lat: q.lat, lon: q.lon });
+  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
+  cache.set(key, { at: Date.now(), places });
+  return places;
 }
