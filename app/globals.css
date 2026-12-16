@@ -1179,20 +1179,24 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
    anneaux et du vent aspirent le sushi → gloups (deux gorgées) → grand saut de joie et étincelles →
    un nouveau sushi arrive.
    Uniquement des transformations du sprite ; le sushi est un SVG original. */
-.kirby-feast { --k: 112px; position: relative; flex: none; width: calc(var(--k) * 1.95); height: var(--k); margin-bottom: -2px; }
+.kirby-feast { --k: 112px; position: relative; flex: none; width: calc(var(--k) * 2.2); height: var(--k); margin-bottom: -2px; }
 .kirby-feast-kirby {
   position: absolute; left: 0; bottom: 0; width: var(--k); height: auto;
   transform-origin: 50% 100%; animation: kirby-feast-kirby 7s ease-in-out infinite;
 }
 .kirby-feast-plate {
-  position: absolute; left: calc(var(--k) * 1.14); bottom: 0; width: calc(var(--k) * .74); height: calc(var(--k) * .12);
+  position: absolute; left: calc(var(--k) * 1.08); bottom: 0; width: calc(var(--k) * 1.06); height: calc(var(--k) * .12);
   border-radius: 50%; background: #fff; border: 2px solid #f1c9d3; box-shadow: 0 3px 0 -1px rgb(160 80 90 / .16);
 }
+/* Trois pièces (saumon, maki, tamago) aspirées l'une après l'autre : --dx/--dy = trajet de la pièce
+   jusqu'à la bouche de Kirby (centre ≈ 0,62·k de la gauche, 0,42·k du bas). */
 .kirby-feast-sushi {
-  position: absolute; z-index: 3; left: calc(var(--k) * 1.26); bottom: calc(var(--k) * .07);
-  width: calc(var(--k) * .5); height: calc(var(--k) * .32); transform-origin: 50% 85%;
+  position: absolute; z-index: 3; bottom: calc(var(--k) * .07); transform-origin: 50% 85%;
   animation: kirby-feast-sushi 7s ease-in-out infinite;
 }
+.kirby-feast-sushi-1 { left: calc(var(--k) * 1.14); width: calc(var(--k) * .34); height: calc(var(--k) * .22); --dx: calc(var(--k) * -.69); --dy: calc(var(--k) * -.24); }
+.kirby-feast-sushi-2 { left: calc(var(--k) * 1.5);  width: calc(var(--k) * .24); height: calc(var(--k) * .24); --dx: calc(var(--k) * -1.0); --dy: calc(var(--k) * -.23); animation-delay: .25s; }
+.kirby-feast-sushi-3 { left: calc(var(--k) * 1.74); width: calc(var(--k) * .34); height: calc(var(--k) * .22); --dx: calc(var(--k) * -1.29); --dy: calc(var(--k) * -.24); animation-delay: .5s; }
 .kirby-feast-spark { position: absolute; z-index: 4; width: calc(var(--k) * .15); height: calc(var(--k) * .15); opacity: 0; animation: kirby-feast-spark 7s ease-out infinite; }
 .kirby-feast-spark-1 { left: calc(var(--k) * .5); top: calc(var(--k) * .04); }
 .kirby-feast-spark-2 { left: calc(var(--k) * .8); top: calc(var(--k) * .18); animation-delay: .12s; }
@@ -1210,9 +1214,9 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   background: #fff; box-shadow: 0 0 0 1px rgb(150 120 190 / .28); transform-origin: 100% 50%;
   animation: kirby-feast-wind 7s ease-in infinite;
 }
-.kirby-feast-wind-1 { left: calc(var(--k) * 1.0); bottom: calc(var(--k) * .26); rotate: 12deg; }
-.kirby-feast-wind-2 { left: calc(var(--k) * 1.1); bottom: calc(var(--k) * .38); animation-delay: .1s; }
-.kirby-feast-wind-3 { left: calc(var(--k) * .95); bottom: calc(var(--k) * .5); rotate: -12deg; animation-delay: .2s; }
+.kirby-feast-wind-1 { left: calc(var(--k) * 1.15); bottom: calc(var(--k) * .26); rotate: 12deg; }
+.kirby-feast-wind-2 { left: calc(var(--k) * 1.3); bottom: calc(var(--k) * .38); animation-delay: .1s; }
+.kirby-feast-wind-3 { left: calc(var(--k) * 1.1); bottom: calc(var(--k) * .5); rotate: -12deg; animation-delay: .2s; }
 @keyframes kirby-feast-kirby {
   0%, 24%  { transform: none; animation-timing-function: ease-in-out; }
   12%      { transform: scale(1.012, .988); }
@@ -1243,12 +1247,12 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   16%  { transform: rotate(-3deg); }
   24%  { transform: rotate(3deg); }
   32%  { transform: none; opacity: 1; animation-timing-function: ease-in; }
-  38%  { transform: translate(calc(var(--k) * -.01), calc(var(--k) * -.02)) rotate(-7deg); }
-  41%  { transform: translate(calc(var(--k) * -.04), calc(var(--k) * -.08)) rotate(6deg); }
-  46%  { transform: translate(calc(var(--k) * -.16), calc(var(--k) * -.2)) rotate(-12deg) scale(1.04, .96); }
-  51%  { transform: translate(calc(var(--k) * -.42), calc(var(--k) * -.34)) rotate(-28deg) scale(1.14, .84); }
-  56%  { transform: translate(calc(var(--k) * -.78), calc(var(--k) * -.27)) rotate(-52deg) scale(.88, .7); opacity: 1; }
-  59%  { transform: translate(calc(var(--k) * -.88), calc(var(--k) * -.22)) rotate(-72deg) scale(.28, .24); opacity: 1; }
+  38%  { transform: translate(calc(var(--dx) * .03), calc(var(--dy) * .03 - var(--k) * .03)) rotate(-7deg); }
+  41%  { transform: translate(calc(var(--dx) * .07), calc(var(--dy) * .07 - var(--k) * .06)) rotate(6deg); }
+  46%  { transform: translate(calc(var(--dx) * .22), calc(var(--dy) * .22 - var(--k) * .16)) rotate(-12deg) scale(1.04, .96); }
+  51%  { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5 - var(--k) * .25)) rotate(-28deg) scale(1.14, .84); }
+  56%  { transform: translate(calc(var(--dx) * .82), calc(var(--dy) * .82 - var(--k) * .12)) rotate(-52deg) scale(.88, .7); opacity: 1; }
+  59%  { transform: translate(var(--dx), var(--dy)) rotate(-72deg) scale(.28, .24); opacity: 1; }
   60%, 88% { transform: scale(0); opacity: 0; }
   93%  { transform: scale(1.18); opacity: 1; }
   97%  { transform: scale(.95); opacity: 1; }

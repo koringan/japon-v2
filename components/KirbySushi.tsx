@@ -3,9 +3,9 @@ import Kirby from "@/components/Kirby";
 // Scène « Kirby mange un sushi » (bannière de l'accueil).
 // Le Kirby est le sprite fourni (kirby-sit.png), animé uniquement par transformations
 // (déplacement, étirement, rotation) : aucune nouvelle pose n'est dessinée.
-// Le sushi (nigiri saumon) est un dessin SVG original, sans personnage ni marque.
+// Les sushis (nigiri saumon, maki, tamago) sont des dessins SVG originaux, sans personnage ni marque.
 
-function Sushi() {
+function Salmon() {
   return (
     <svg viewBox="0 0 60 38" width="100%" height="100%" focusable="false" aria-hidden="true">
       {/* riz */}
@@ -19,6 +19,29 @@ function Sushi() {
       {/* bande de nori */}
       <rect x="26.5" y="2.5" width="7" height="33" rx="2" fill="#34483d" />
       <rect x="28" y="3.5" width="1.6" height="31" rx=".8" fill="#4d6a5a" opacity=".7" />
+    </svg>
+  );
+}
+
+function Maki() {
+  return (
+    <svg viewBox="0 0 40 40" width="100%" height="100%" focusable="false" aria-hidden="true">
+      <circle cx="20" cy="20" r="17" fill="#2c3d34" />
+      <circle cx="20" cy="20" r="13.5" fill="#fffdf7" stroke="#e6dcc8" strokeWidth="1" />
+      <circle cx="20" cy="20" r="6.2" fill="#ff8f70" />
+      <circle cx="18" cy="18.4" r="2" fill="#ffc9b5" />
+      <circle cx="24.5" cy="23" r="1.4" fill="#7fbf6a" />
+    </svg>
+  );
+}
+
+function Tamago() {
+  return (
+    <svg viewBox="0 0 60 38" width="100%" height="100%" focusable="false" aria-hidden="true">
+      <rect x="4" y="16" width="52" height="19" rx="9.5" fill="#fffdf7" stroke="#e6dcc8" strokeWidth="1.6" />
+      <rect x="2.5" y="5" width="55" height="17" rx="5" fill="#ffd86b" stroke="#f0b93f" strokeWidth="1.2" />
+      <path d="M8 11h44M8 16h44" fill="none" stroke="#ffe9a6" strokeWidth="1.6" strokeLinecap="round" />
+      <rect x="26.5" y="3.5" width="7" height="32" rx="2" fill="#34483d" />
     </svg>
   );
 }
@@ -44,7 +67,9 @@ export default function KirbySushi({ className = "" }: { className?: string }) {
       <span className="kirby-feast-wind kirby-feast-wind-1" />
       <span className="kirby-feast-wind kirby-feast-wind-2" />
       <span className="kirby-feast-wind kirby-feast-wind-3" />
-      <span className="kirby-feast-sushi"><Sushi /></span>
+      <span className="kirby-feast-sushi kirby-feast-sushi-1"><Salmon /></span>
+      <span className="kirby-feast-sushi kirby-feast-sushi-2"><Maki /></span>
+      <span className="kirby-feast-sushi kirby-feast-sushi-3"><Tamago /></span>
       <span className="kirby-feast-spark kirby-feast-spark-1"><Spark kind="heart" /></span>
       <span className="kirby-feast-spark kirby-feast-spark-2"><Spark kind="star" /></span>
       <span className="kirby-feast-spark kirby-feast-spark-3"><Spark kind="heart" /></span>
