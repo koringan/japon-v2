@@ -11,6 +11,7 @@ import { PlacePhoto } from "@/components/PlaceThumbnail";
 import { photoFor, dateRange } from "@/lib/photos";
 import { PRIORITY_WEIGHT } from "@/lib/activities";
 import { countdownLabel } from "@/lib/dates";
+import { cacheGet, cacheDrop, useCacheSnapshot } from "@/lib/pageCache";
 import { daysBetween, shiftLatestItinerary } from "@/lib/itinerary";
 
 type Trip = {
@@ -20,43 +21,49 @@ type Trip = {
 type Person = { id: string; user_id: string; display_name: string; color: string; role: string };
 type Invite = { id: string; token: string; expires_at: string };
 type Activity = { id: string; name: string; description: string | null; city: string | null; place: string | null; category: string; duration_min: number | null; budget_eur: number | null };
+type Snapshot = {
+  trip: Trip | null; people: Person[]; activities: Activity[]; invites: Invite[];
+  voteStats: Record<string, { count: number; score: number }>;
+  stats: { acts: number; located: number; cities: string[]; version: null | { version_no: number; created_at: string } };
+};
 
 function TripPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  // Données déjà vues pendant la session : affichées tout de suite, puis rafraîchies par load().
+  const [seen] = useState(() => cacheGet<Snapshot>(`accueil:${id}`));
   // count = votes favorables (hors « Pas pour moi »), score = classement pondéré par la priorité choisie.
-  const [voteStats, setVoteStats] = useState<Record<string, { count: number; score: number }>>({});
+  const [voteStats, setVoteStats] = useState<Record<string, { count: number; score: number }>>(seen?.voteStats ?? {});
   const [me, setMe] = useState("");
-  const [trip, setTrip] = useState<Trip | null>(null);
-  const [people, setPeople] = useState<Person[]>([]);
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [invites, setInvites] = useState<Invite[]>([]);
+  const [trip, setTrip] = useState<Trip | null>(seen?.trip ?? null);
+  const [people, setPeople] = useState<Person[]>(seen?.people ?? []);
+  const [activities, setActivities] = useState<Activity[]>(seen?.activities ?? []);
+  const [invites, setInvites] = useState<Invite[]>(seen?.invites ?? []);
   const [error, setError] = useState("");
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(Boolean(seen));
   const [recovery, setRecovery] = useState("");
   const [manageOpen, setManageOpen] = useState(false);
   const [notice, setNotice] = useState("");
-  const [stats, setStats] = useState({ acts: 0, located: 0, cities: [] as string[], version: null as null | { version_no: number; created_at: string } });
+  const [stats, setStats] = useState(seen?.stats ?? { acts: 0, located: 0, cities: [] as string[], version: null as null | { version_no: number; created_at: string } });
 
   const load = useCallback(async () => {
     const sb = supabase();
-    const [t, p, i] = await Promise.all([
+    // Sept requêtes indépendantes : une seule vague (avant, deux vagues à la suite).
+    const [t, p, i, a, l, v, vt] = await Promise.all([
       sb.from("trips").select("*").eq("id", id).maybeSingle(),
       sb.from("participants").select("*").eq("trip_id", id).order("joined_at"),
       sb.from("invitations").select("id,token,expires_at").eq("trip_id", id)
         .is("revoked_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }),
+      sb.from("activities").select("id,name,description,city,place,category,duration_min,budget_eur").eq("trip_id", id).order("created_at", { ascending: false }),
+      sb.from("locations").select("activity_id").eq("trip_id", id),
+      sb.from("itinerary_versions").select("version_no,created_at").eq("trip_id", id).order("version_no", { ascending: false }).limit(1).maybeSingle(),
+      sb.from("votes").select("activity_id,priority").eq("trip_id", id),
     ]);
     const err = t.error ?? p.error ?? i.error;
     if (err) setError(friendlyError(err.message));
     setTrip(t.data);
     setPeople(p.data ?? []);
     setInvites(i.data ?? []);
-    const [a, l, v, vt] = await Promise.all([
-      sb.from("activities").select("id,name,description,city,place,category,duration_min,budget_eur").eq("trip_id", id).order("created_at", { ascending: false }),
-      sb.from("locations").select("activity_id").eq("trip_id", id),
-      sb.from("itinerary_versions").select("version_no,created_at").eq("trip_id", id).order("version_no", { ascending: false }).limit(1).maybeSingle(),
-      sb.from("votes").select("activity_id,priority").eq("trip_id", id),
-    ]);
     setActivities((a.data ?? []) as Activity[]);
     const stats2: Record<string, { count: number; score: number }> = {};
     for (const x of vt.data ?? []) {
@@ -97,6 +104,8 @@ function TripPage() {
       if (channel) sb.removeChannel(channel);
     };
   }, [id, load]);
+
+  useCacheSnapshot(`accueil:${id}`, { trip, people, activities, invites, voteStats, stats } satisfies Snapshot, loaded && !error);
 
   const isOwner = people.find((p) => p.user_id === me)?.role === "owner";
 
@@ -156,13 +165,13 @@ function TripPage() {
     if (!confirm("Quitter ce voyage ? Tes votes et tes commentaires seront supprimés ; tes envies restent au groupe.")) return;
     const { error } = await supabase().rpc("leave_trip", { p_trip_id: id });
     if (error) setError(friendlyError(error.message));
-    else router.push("/");
+    else { cacheDrop(id); router.push("/"); }
   }
   async function removeTrip() {
     if (!confirm(`Supprimer définitivement « ${trip?.name ?? "ce voyage"} » pour tous les participants ? Envies, votes et programmes seront perdus.`)) return;
     const { error } = await supabase().rpc("delete_trip", { p_trip_id: id });
     if (error) setError(friendlyError(error.message));
-    else router.push("/");
+    else { cacheDrop(id); router.push("/"); }
   }
   const link = (t: string) => `${location.origin}/join/${t}`;
 
@@ -326,9 +335,24 @@ function TripPage() {
   );
 }
 
+// Affiché avant que le JavaScript soit prêt : même bannière que la vraie page, donc l'image est déjà en route et rien ne saute.
+function TripFallback() {
+  return (
+    <main className="trip-dashboard mk-page">
+      <section className="mk-hero">
+        <Image src="/home/hero.jpg" alt="" width={1536} height={354} priority sizes="100vw" className="mk-hero-img" />
+        <div className="mk-hero-copy">
+          <h1>Bienvenue sur Japan Trip Planner !</h1>
+          <p>Organisez votre voyage au Japon ensemble</p>
+        </div>
+      </section>
+    </main>
+  );
+}
+
 export default function Page() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-xl p-6">Chargement…</main>}>
+    <Suspense fallback={<TripFallback />}>
       <TripPage />
     </Suspense>
   );
