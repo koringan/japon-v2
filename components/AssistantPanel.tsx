@@ -156,17 +156,30 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
         <div className="flex flex-wrap items-center gap-3">
           <button disabled={busy} aria-busy={busy} data-busy={busy} className="kirby-action kirby-send">
-            <span className="kirby-runner" aria-hidden="true">
-              <span className="kirby-runner-lines" />
-              <span className="kirby-runner-dust" />
-              <span className="kirby-runner-shadow" />
-              <Kirby mood="happy" outfit="traveler" className="kirby-runner-img w-8" />
-            </span>
+            {!busy && (
+              <span className="kirby-runner" aria-hidden="true">
+                <span className="kirby-runner-shadow" />
+                <Kirby mood="happy" outfit="traveler" className="kirby-runner-img w-8" />
+              </span>
+            )}
             {busy ? (
               <span>Kirby réfléchit<span className="kirby-dots" aria-hidden="true"><i /><i /><i /></span></span>
             ) : "Envoyer"}
           </button>
-          <span className="text-xs text-stone-500">Rien n&apos;est ajouté ni modifié sans ton accord.</span>
+          {busy ? (
+            <div className="kirby-lane" aria-hidden="true">
+              <span className="kirby-lane-path" />
+              <span className="kirby-lane-walker">
+                <span className="kirby-lane-turn">
+                  <span className="kirby-lane-dust" />
+                  <span className="kirby-lane-shadow" />
+                  <span className="kirby-lane-bob"><Kirby outfit="traveler" className="kirby-lane-img" /></span>
+                </span>
+              </span>
+            </div>
+          ) : (
+            <span className="text-xs text-stone-500">Rien n&apos;est ajouté ni modifié sans ton accord.</span>
+          )}
         </div>
         {busy && status && <p className="text-sm text-stone-500">{status}</p>}
       </form>

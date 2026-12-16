@@ -1,0 +1,47 @@
+import Kirby from "@/components/Kirby";
+
+// Scène « Kirby mange un sushi » (accueil).
+// Le Kirby est le sprite fourni (kirby-sit.png), animé uniquement par transformations
+// (déplacement, étirement, rotation) : aucune nouvelle pose n'est dessinée.
+// Le sushi (nigiri saumon) est un dessin SVG original, sans personnage ni marque.
+
+function Sushi() {
+  return (
+    <svg viewBox="0 0 60 38" width="100%" height="100%" focusable="false" aria-hidden="true">
+      {/* riz */}
+      <rect x="4" y="15" width="52" height="20" rx="10" fill="#fffdf7" stroke="#e6dcc8" strokeWidth="1.6" />
+      <ellipse cx="14" cy="27" rx="2.2" ry="1.2" fill="#efe7d6" />
+      <ellipse cx="44" cy="29" rx="2.2" ry="1.2" fill="#efe7d6" />
+      <ellipse cx="38" cy="25" rx="1.8" ry="1" fill="#efe7d6" />
+      {/* saumon */}
+      <path d="M2 18C2 8 14 4 30 4s28 4 28 14c0 5-8 3-28 3S2 23 2 18Z" fill="#ff8f70" stroke="#f0704f" strokeWidth="1.2" />
+      <path d="M9 11c6-3 12-3.6 18-3.2M33 7.8c7 0 13 1.4 17 4M12 16c8-2 17-2.4 26-.6" fill="none" stroke="#ffc9b5" strokeWidth="1.8" strokeLinecap="round" />
+      {/* bande de nori */}
+      <rect x="26.5" y="2.5" width="7" height="33" rx="2" fill="#34483d" />
+      <rect x="28" y="3.5" width="1.6" height="31" rx=".8" fill="#4d6a5a" opacity=".7" />
+    </svg>
+  );
+}
+
+function Spark({ kind }: { kind: "star" | "heart" }) {
+  return (
+    <svg viewBox="0 0 12 12" width="100%" height="100%" focusable="false" aria-hidden="true">
+      {kind === "star"
+        ? <path d="M6 0l1.6 4.4L12 6 7.6 7.6 6 12 4.4 7.6 0 6l4.4-1.6Z" fill="#ffc83d" />
+        : <path d="M6 11C1 7.4.4 4.6 1.6 2.9 3 1 5.2 1.6 6 3.2 6.8 1.6 9 1 10.4 2.9 11.6 4.6 11 7.4 6 11Z" fill="#ff7b9c" />}
+    </svg>
+  );
+}
+
+export default function KirbySushi({ className = "" }: { className?: string }) {
+  return (
+    <div className={`kirby-feast ${className}`} aria-hidden="true">
+      <Kirby className="kirby-feast-kirby" />
+      <span className="kirby-feast-plate" />
+      <span className="kirby-feast-sushi"><Sushi /></span>
+      <span className="kirby-feast-spark kirby-feast-spark-1"><Spark kind="heart" /></span>
+      <span className="kirby-feast-spark kirby-feast-spark-2"><Spark kind="star" /></span>
+      <span className="kirby-feast-spark kirby-feast-spark-3"><Spark kind="heart" /></span>
+    </div>
+  );
+}

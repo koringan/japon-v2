@@ -65,3 +65,10 @@ supabase/migrations/      0001_init.sql (Phase 1), puis une migration par phase
 ## Photos des lieux (gratuit, sans clé)
 
 `lib/placeImages.ts`, appelé depuis le navigateur (Wikimedia accepte les appels directs) : 1) Wikimedia Commons (fichiers nommés d'après le lieu), 2) image de l'article Wikipédia du lieu (français/anglais, japonais si le nom en contient), 3) à défaut photo du quartier puis de la ville, étiquetée « Quartier » / « Ville ». Garde-fous : un article avec des coordonnées hors du Japon est refusé (homonymes) ; un quartier ou une ville exige des coordonnées au Japon et l'article exact ; auteur et licence sont lus sur Commons et affichés. Résultats gardés 30 jours dans le navigateur (`localStorage`), l'absence de photo 2 jours seulement, et jamais après une panne réseau ; 3 recherches en parallèle au plus. Les photos Google (si une clé est configurée) passent avant et ne sont, elles, jamais conservées.
+
+## Animations de Kirby
+
+Les Kirby sont les sprites fournis (`public/home/kirby-run.png`, `kirby-sit.png`), animés **uniquement par transformations** (déplacement, échelle, rotation) : aucune pose n'est redessinée. Tout est en CSS (`app/globals.css`), compositeur seul (`transform`/`opacity`), et coupé avec `prefers-reduced-motion`.
+
+- Accueil (`components/KirbySushi.tsx`, tuile « Parlez-moi de vos envies ») : boucle de 7 s, Kirby assis aspire un sushi (SVG original) puis l'avale, étincelles, nouveau sushi. Tailles pilotées par `--k` (112 px, 72 px sous 640 px).
+- Envies (`AssistantPanel`, `.kirby-lane`) : pendant que l'IA répond, Kirby quitte le bouton et se promène sur un chemin pointillé (pas balancés ±7° toutes les 0,5 s, demi-tour aux extrémités). Le déplacement utilise `cqw` (conteneur) ; sans support, il marche sur place.
