@@ -70,5 +70,5 @@ supabase/migrations/      0001_init.sql (Phase 1), puis une migration par phase
 
 Les Kirby sont les sprites fournis (`public/home/kirby-run.png`, `kirby-sit.png`), animés **uniquement par transformations** (déplacement, échelle, rotation) : aucune pose n'est redessinée. Tout est en CSS (`app/globals.css`), compositeur seul (`transform`/`opacity`), et coupé avec `prefers-reduced-motion`.
 
-- Accueil (`components/KirbySushi.tsx`, tuile « Parlez-moi de vos envies ») : boucle de 7 s, Kirby assis aspire un sushi (SVG original) puis l'avale, étincelles, nouveau sushi. Tailles pilotées par `--k` (112 px, 72 px sous 640 px).
-- Envies (`AssistantPanel`, `.kirby-lane`) : pendant que l'IA répond, Kirby quitte le bouton et se promène sur un chemin pointillé (pas balancés ±7° toutes les 0,5 s, demi-tour aux extrémités). Le déplacement utilise `cqw` (conteneur) ; sans support, il marche sur place.
+- Accueil (`components/KirbySushi.tsx`, bannière du tableau de bord) : boucle de 7 s, Kirby assis gonfle et aspire un sushi (SVG original, lignes de vent), l'avale, étincelles, nouveau sushi. Tailles pilotées par `--k`. Le sprite a la bouche fermée : une vraie bouche ouverte demande des images fournies (animation image par image).
+- Envies (`AssistantPanel`, `.kirby-lane`) : pendant que l'IA répond, Kirby quitte le bouton et se promène sur un chemin pointillé (petits pas rapides, balancement ±4° toutes les 0,4 s, demi-tour aux extrémités). Le déplacement utilise `cqw` (conteneur) ; sans support, il marche sur place.

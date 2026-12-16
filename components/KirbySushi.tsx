@@ -1,6 +1,6 @@
 import Kirby from "@/components/Kirby";
 
-// Scène « Kirby mange un sushi » (accueil).
+// Scène « Kirby mange un sushi » (bannière de l'accueil).
 // Le Kirby est le sprite fourni (kirby-sit.png), animé uniquement par transformations
 // (déplacement, étirement, rotation) : aucune nouvelle pose n'est dessinée.
 // Le sushi (nigiri saumon) est un dessin SVG original, sans personnage ni marque.
@@ -38,6 +38,9 @@ export default function KirbySushi({ className = "" }: { className?: string }) {
     <div className={`kirby-feast ${className}`} aria-hidden="true">
       <Kirby className="kirby-feast-kirby" />
       <span className="kirby-feast-plate" />
+      <span className="kirby-feast-wind kirby-feast-wind-1" />
+      <span className="kirby-feast-wind kirby-feast-wind-2" />
+      <span className="kirby-feast-wind kirby-feast-wind-3" />
       <span className="kirby-feast-sushi"><Sushi /></span>
       <span className="kirby-feast-spark kirby-feast-spark-1"><Spark kind="heart" /></span>
       <span className="kirby-feast-spark kirby-feast-spark-2"><Spark kind="star" /></span>

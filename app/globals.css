@@ -1058,11 +1058,6 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   .mk-chat-kirby { width: 72px; }
   .mk-send { width: 64px; }
   .mk-bubble { font-size: 14px; }
-  /* Petits écrans : la scène de Kirby et la bulle sur une ligne, le champ de saisie en pleine largeur dessous. */
-  .mk-chat { flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 16px 16px 18px; }
-  .mk-chat-main { display: contents; }
-  .mk-bubble { flex: 1 1 0; min-width: 0; }
-  .mk-chat-form { flex: 0 0 100%; gap: 10px; }
   .mk-torii { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .kirby-walking { animation: none; } .mk-wish:hover { transform: none; } }
@@ -1114,7 +1109,7 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 
 /* Chemin de promenade : Kirby (sprite fourni) marche d'un bout à l'autre puis fait demi-tour.
    Trois couches de transformations : déplacement (.walker), demi-tour (.turn) et pas (.bob).
-   Un cycle de pas = 0,5 s pour deux appuis : balancement ±7°, saut léger, écrasement à l'appui. */
+   Un cycle de pas = 0,4 s pour deux appuis : petits pas rapides, balancement ±4°, très léger rebond. */
 .kirby-lane {
   --lane-kirby: 2.4rem;
   position: relative; flex: 1 1 11rem; min-width: 0; max-width: 22rem; height: 3rem;
@@ -1123,25 +1118,25 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 .kirby-lane-path { position: absolute; left: 0; right: 0; bottom: 2px; border-bottom: 2.5px dotted #e5a9ba; opacity: .85; }
 .kirby-lane-walker { position: absolute; left: 0; bottom: 3px; width: var(--lane-kirby); height: var(--lane-kirby); }
 .kirby-lane-turn { position: absolute; inset: 0; animation: kirby-lane-turn 12s linear infinite; }
-.kirby-lane-bob { position: absolute; inset: 0; transform-origin: 50% 100%; animation: kirby-step .5s ease-in-out infinite; }
+.kirby-lane-bob { position: absolute; inset: 0; transform-origin: 50% 100%; animation: kirby-step .4s ease-in-out infinite; }
 .kirby-lane-img { display: block; width: 100%; height: auto; }
 .kirby-lane-shadow {
   position: absolute; left: 16%; right: 16%; bottom: -3px; height: 5px; border-radius: 50%;
-  background: rgb(122 40 70 / .2); animation: kirby-step-shadow .5s ease-in-out infinite;
+  background: rgb(122 40 70 / .2); animation: kirby-step-shadow .4s ease-in-out infinite;
 }
 .kirby-lane-dust {
   position: absolute; left: 6%; bottom: 0; width: 7px; height: 7px; border-radius: 50%; background: #f8dfe7;
   box-shadow: -6px 1px 0 -1px #f8dfe7, -11px 2px 0 -2px #f8dfe7; opacity: 0;
-  animation: kirby-step-dust .5s ease-out infinite;
+  animation: kirby-step-dust .4s ease-out infinite;
 }
 @supports (width: 1cqw) {
   .kirby-lane-walker { animation: kirby-lane-travel 12s linear infinite; }
 }
 @keyframes kirby-step {
-  0%, 100% { transform: translateY(0) rotate(-7deg) scale(1.08, .9); }
-  25%      { transform: translateY(-5px) rotate(-1deg) scale(.97, 1.05); }
-  50%      { transform: translateY(0) rotate(7deg) scale(1.08, .9); }
-  75%      { transform: translateY(-5px) rotate(1deg) scale(.97, 1.05); }
+  0%, 100% { transform: translateY(0) rotate(-4deg) scale(1.05, .94); }
+  25%      { transform: translateY(-2.5px) rotate(0deg) scale(.99, 1.02); }
+  50%      { transform: translateY(0) rotate(4deg) scale(1.05, .94); }
+  75%      { transform: translateY(-2.5px) rotate(0deg) scale(.99, 1.02); }
 }
 @keyframes kirby-step-shadow {
   0%, 50%, 100% { transform: scaleX(1.05); opacity: 1; }
@@ -1189,32 +1184,52 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 .kirby-feast-spark-1 { left: calc(var(--k) * .5); top: calc(var(--k) * .04); }
 .kirby-feast-spark-2 { left: calc(var(--k) * .8); top: calc(var(--k) * .18); animation-delay: .12s; }
 .kirby-feast-spark-3 { left: calc(var(--k) * .22); top: calc(var(--k) * .12); animation-delay: .24s; }
+.kirby-feast-wind {
+  position: absolute; z-index: 2; height: 2.5px; width: calc(var(--k) * .3); border-radius: 3px; opacity: 0;
+  background: #fff; box-shadow: 0 0 0 1px rgb(150 120 190 / .28); transform-origin: 100% 50%;
+  animation: kirby-feast-wind 7s ease-in infinite;
+}
+.kirby-feast-wind-1 { left: calc(var(--k) * 1.0); bottom: calc(var(--k) * .26); rotate: 12deg; }
+.kirby-feast-wind-2 { left: calc(var(--k) * 1.1); bottom: calc(var(--k) * .38); animation-delay: .1s; }
+.kirby-feast-wind-3 { left: calc(var(--k) * .95); bottom: calc(var(--k) * .5); rotate: -12deg; animation-delay: .2s; }
 @keyframes kirby-feast-kirby {
-  0%, 36%  { transform: none; }
-  18%      { transform: scale(1.012, .99); }
-  41%      { transform: translateX(2%) rotate(4deg) scale(1.07, .96); }
-  47%      { transform: translateX(3%) rotate(6deg) scale(1.1, .95); }
-  60%      { transform: translateX(2%) rotate(3deg) scale(1.16, 1.07); }
-  64%      { transform: translateY(2%) scale(1.09, .88); }
-  68%      { transform: translateY(-11%) rotate(-2deg) scale(.95, 1.09); }
-  73%      { transform: translateY(1%) scale(1.07, .92); }
-  77%      { transform: translateY(-6%) scale(.98, 1.04); }
-  81%      { transform: translateY(0) scale(1.03, .97); }
+  0%, 30%  { transform: none; }
+  15%      { transform: scale(1.012, .99); }
+  36%      { transform: rotate(-3deg) scale(1.04, 1.02); }
+  44%      { transform: translateX(-1%) rotate(-2deg) scale(1.15, 1.1); }
+  54%      { transform: translateX(-1%) rotate(-1deg) scale(1.23, 1.17); }
+  60%      { transform: translateX(0) scale(1.27, 1.19); }
+  63%      { transform: translateY(2%) scale(1.07, .88); }
+  67%      { transform: translateY(-11%) rotate(-2deg) scale(.95, 1.09); }
+  72%      { transform: translateY(1%) scale(1.07, .92); }
+  76%      { transform: translateY(-6%) scale(.98, 1.04); }
+  80%      { transform: translateY(0) scale(1.03, .97); }
   86%, 100% { transform: none; }
 }
 @keyframes kirby-feast-sushi {
-  0%   { transform: none; opacity: 1; }
-  20%  { transform: rotate(-4deg); }
-  30%  { transform: rotate(4deg); }
-  38%  { transform: none; opacity: 1; }
-  42%  { transform: translate(calc(var(--k) * -.08), calc(var(--k) * -.12)) rotate(-8deg) scale(1.05); }
-  50%  { transform: translate(calc(var(--k) * -.5), calc(var(--k) * -.34)) rotate(-24deg) scale(.92); }
-  58%  { transform: translate(calc(var(--k) * -.82), calc(var(--k) * -.24)) rotate(-40deg) scale(.62); opacity: 1; }
-  61%  { transform: translate(calc(var(--k) * -.88), calc(var(--k) * -.2)) rotate(-55deg) scale(.12); opacity: 1; }
-  62%, 86% { transform: scale(0); opacity: 0; }
+  0%   { transform: none; opacity: 1; animation-timing-function: ease-in-out; }
+  16%  { transform: rotate(-3deg); }
+  26%  { transform: rotate(3deg); }
+  33%  { transform: none; opacity: 1; animation-timing-function: ease-in; }
+  36%  { transform: translate(calc(var(--k) * -.02), calc(var(--k) * -.03)) rotate(-6deg); }
+  39%  { transform: translate(calc(var(--k) * -.07), calc(var(--k) * -.1)) rotate(5deg); }
+  45%  { transform: translate(calc(var(--k) * -.22), calc(var(--k) * -.23)) rotate(-14deg) scale(1.05, .95); }
+  51%  { transform: translate(calc(var(--k) * -.5), calc(var(--k) * -.34)) rotate(-30deg) scale(1.14, .84); }
+  56%  { transform: translate(calc(var(--k) * -.8), calc(var(--k) * -.26)) rotate(-52deg) scale(.86, .7); opacity: 1; }
+  59%  { transform: translate(calc(var(--k) * -.88), calc(var(--k) * -.22)) rotate(-70deg) scale(.3, .25); opacity: 1; }
+  60%, 86% { transform: scale(0); opacity: 0; }
   92%  { transform: scale(1.18); opacity: 1; }
   96%  { transform: scale(.95); opacity: 1; }
   100% { transform: none; opacity: 1; }
+}
+@keyframes kirby-feast-wind {
+  0%, 32%  { transform: translateX(calc(var(--k) * .3)) scaleX(.4); opacity: 0; }
+  38%      { opacity: .9; }
+  47%      { transform: translateX(calc(var(--k) * -.3)) scaleX(1); opacity: .9; }
+  48%      { transform: translateX(calc(var(--k) * .3)) scaleX(.4); opacity: 0; }
+  52%      { opacity: .9; }
+  59%      { transform: translateX(calc(var(--k) * -.3)) scaleX(1); opacity: 0; }
+  100%     { transform: translateX(calc(var(--k) * -.3)) scaleX(1); opacity: 0; }
 }
 @keyframes kirby-feast-spark {
   0%, 62%  { transform: translateY(0) scale(.3); opacity: 0; }
@@ -1223,6 +1238,9 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   88%, 100% { transform: translateY(calc(var(--k) * -.4)) scale(.9); opacity: 0; }
 }
 @media (max-width: 639px) { .kirby-feast { --k: 72px; } }
+/* Scène du sushi dans la bannière de l'accueil, posée sur le sol de l'image. */
+.mk-hero .mk-hero-feast { --k: clamp(84px, 8.2vw, 124px); position: absolute; right: 17%; bottom: 2%; line-height: 1; pointer-events: none; }
+@media (max-width: 639px) { .mk-hero .mk-hero-feast { --k: 60px; right: 2%; bottom: 4px; } }
 
 .kirby-dots { display: inline-flex; gap: 2px; margin-left: 2px; }
 .kirby-dots i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; align-self: flex-end; margin-bottom: .3em;
@@ -1235,7 +1253,7 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   .kirby-send .kirby-runner, .kirby-send .kirby-runner-img, .kirby-send .kirby-runner-shadow, .kirby-dots i { transition: none !important; animation: none !important; transform: none !important; }
   .kirby-lane *, .kirby-feast * { animation: none !important; }
   .kirby-lane-dust { display: none; }
-  .kirby-feast-spark { display: none; }
+  .kirby-feast-spark, .kirby-feast-wind { display: none; }
   .kirby-dots i { opacity: 1; }
 }
 
