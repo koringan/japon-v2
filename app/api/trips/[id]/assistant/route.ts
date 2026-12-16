@@ -1,5 +1,5 @@
 import { getAi } from "@/lib/ai";
-import { respond, tripContext, quota, logAi, sha, str, int, HttpError } from "@/lib/server/context";
+import { respond, tripContext, quota, withRefund, logAi, sha, str, int, HttpError } from "@/lib/server/context";
 import { sanitizeDays, summarize, tripDates, SLOTS, type RawDay } from "@/lib/server/program";
 
 export const maxDuration = 120;
@@ -44,7 +44,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // Chemin court : une envie explicite ne nécessite ni historique, ni votes, ni programme.
     if (isSimpleWish(message)) {
       const [out, existingResult] = await Promise.all([
-        getAi().generateJson<Out>(FAST_ADD_SYSTEM, JSON.stringify({ message })),
+        withRefund(sb, id, "assistant", () => getAi().generateJson<Out>(FAST_ADD_SYSTEM, JSON.stringify({ message }))),
         sb.from("activities").select("name").eq("trip_id", id),
       ]);
       if (existingResult.error) throw new HttpError(500, "Lecture des envies impossible.");
@@ -113,7 +113,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       derniers_echanges: (h.data ?? []).reverse().map((e) => ({ auteur: name(e.participant_id), message: e.request?.message, reponse: e.response?.reply })),
       message,
     };
-    const out = await getAi().generateJson<Out>(SYSTEM, JSON.stringify(payload));
+    const out = await withRefund(sb, id, "assistant", () => getAi().generateJson<Out>(SYSTEM, JSON.stringify(payload)));
 
     let reply = str(out.reply, 3000) ?? "Je n'ai pas pu formuler de réponse, reformule ta demande.";
     let proposal = null;

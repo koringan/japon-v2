@@ -1,5 +1,5 @@
 import { getAi } from "@/lib/ai";
-import { respond, tripContext, quota, logAi, sha, str, int, HttpError } from "@/lib/server/context";
+import { respond, tripContext, quota, withRefund, logAi, sha, str, int, HttpError } from "@/lib/server/context";
 import { summarize } from "@/lib/server/program";
 import { mergePlacements, type MDay, type Placement } from "@/lib/server/merge";
 
@@ -36,7 +36,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   return respond(async () => {
     const { sb, me } = await tripContext(req, id);
     const body = await req.json().catch(() => ({}));
-    const constraints = typeof body.constraints === "string" ? body.constraints.slice(0, 1500) : "";
+    const bodyConstraints = typeof body.constraints === "string" ? body.constraints.slice(0, 1500) : null;
 
     const [t, p, a, v, loc] = await Promise.all([
       sb.from("trips").select("*").eq("id", id).single(),
@@ -47,6 +47,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     ]);
     if (t.error || p.error || a.error || v.error) throw new HttpError(500, "Lecture des données impossible.");
     const trip = t.data, people = p.data, acts = a.data, votes = v.data;
+    // Les contraintes enregistrées avec le voyage servent quand la requête n'en envoie pas (migration 0011).
+    const constraints = bodyConstraints ?? (typeof trip.constraints === "string" ? trip.constraints.slice(0, 1500) : "");
     if (!trip.start_date || !trip.end_date) throw new HttpError(400, "Renseigne les dates du voyage avant de générer.");
     if (acts.length === 0) throw new HttpError(400, "Ajoute d'abord des envies.");
 
@@ -89,13 +91,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         if (todo.length === 0) return { version_id: cur.id, unchanged: true };
 
         await quota(sb, id, "generate", 10);
-        const out = await getAi().generateJson<{ placements?: Placement[] }>(SYSTEM_UPDATE, JSON.stringify({
+        const out = await withRefund(sb, id, "generate", () => getAi().generateJson<{ placements?: Placement[] }>(SYSTEM_UPDATE, JSON.stringify({
           voyage: payload.voyage, contraintes: constraints,
           programme_actuel: (curDays ?? []).map((d) => ({
             date: d.day_date, ville: d.city, activites: (curItems ?? []).filter((i) => i.day_id === d.id).map((i) => ({ creneau: i.slot, titre: i.title })),
           })),
           a_placer: payload.activites.filter((x) => todo.some((t) => t.id === x.id)),
-        }));
+        })));
         const base: MDay[] = (curDays ?? []).map((d) => ({
           date: d.day_date, city: d.city, notes: d.notes,
           items: (curItems ?? []).filter((i) => i.day_id === d.id).map((i) => ({
@@ -127,7 +129,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     await quota(sb, id, "generate", 10);
-    const out = await getAi().generateJson<Program>(SYSTEM, JSON.stringify(payload));
+    const out = await withRefund(sb, id, "generate", () => getAi().generateJson<Program>(SYSTEM, JSON.stringify(payload)));
 
     const known = new Map(acts.map((x) => [x.id, x] as const));
     const days = (out.days ?? []).filter((d) => d.date && dates.includes(d.date)).map((d) => ({

@@ -1,5 +1,5 @@
 import { getAi } from "@/lib/ai";
-import { respond, tripContext, quota, logAi, sha, str, int, HttpError } from "@/lib/server/context";
+import { respond, tripContext, quota, withRefund, logAi, sha, str, int, HttpError } from "@/lib/server/context";
 import { fetchPage } from "@/lib/server/fetch-page";
 
 export const maxDuration = 60;
@@ -24,8 +24,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (hit?.response) return hit.response;
 
     await quota(sb, id, "import", 40);
-    const page = await fetchPage(url);
-    const out = await getAi().generateJson<Out>(SYSTEM, JSON.stringify({ url, ...page }));
+    // La route est limitée à 60 s (maxDuration) : la lecture de la page prend au plus 8 s, Gemini reçoit donc 50 s maximum.
+    const out = await withRefund(sb, id, "import", async () => {
+      const page = await fetchPage(url);
+      return getAi().generateJson<Out>(SYSTEM, JSON.stringify({ url, ...page }), { budgetMs: 50_000 });
+    });
     const response = {
       draft: {
         name: str(out.name, 120), description: str(out.description, 600), city: str(out.city, 80), place: str(out.place, 200),
