@@ -1143,3 +1143,15 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   .kirby-send .kirby-runner-lines, .kirby-send .kirby-runner-dust { display: none; }
   .kirby-dots i { opacity: 1; }
 }
+
+/* Tableau de bord : nom du voyage, compte à rebours et « Premiers pas » */
+.mk-trip-info .mk-trip-name { font-family: "Zen Kurenaido", cursive; font-weight: 700; font-size: 1.2em; color: #14193a; }
+.mk-steps { margin-top: 22px; }
+.mk-progress { height: 10px; overflow: hidden; border-radius: 999px; background: #f3dad5; margin-top: 12px; }
+.mk-progress > div { height: 100%; border-radius: 999px; background: #f4a9bd; transition: width .3s ease; }
+.mk-steps ul { display: grid; gap: 8px; margin-top: 14px; font-size: clamp(15px, 1.3vw, 18px); color: #262a47; }
+.mk-steps li { display: flex; align-items: center; gap: 10px; }
+.mk-steps li svg { flex: none; color: #6a6f8c; }
+.mk-steps li[data-done="true"] { color: #6a6f8c; text-decoration: line-through; }
+.mk-steps li[data-done="true"] svg { color: #2f8f5b; }
+.mk-steps a, .mk-steps button { text-decoration: underline; text-underline-offset: 3px; text-align: left; }
