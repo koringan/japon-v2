@@ -6,7 +6,7 @@ import { Sparkles, Star, CalendarDays, Users, ArrowRight, Heart, Plus, Send, Clo
 import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
-import Kirby from "@/components/Kirby";
+import KirbySushi from "@/components/KirbySushi";
 import { PlacePhoto } from "@/components/PlaceThumbnail";
 import { photoFor, dateRange } from "@/lib/photos";
 import { PRIORITY_WEIGHT } from "@/lib/activities";
@@ -270,7 +270,7 @@ function TripPage() {
           const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
           router.push(`/trip/${id}/envies${q ? `?ask=${encodeURIComponent(q)}` : ""}`);
         }}>
-          <Kirby className="mk-chat-kirby" />
+          <KirbySushi />
           <div className="mk-chat-main">
             <span className="mk-bubble">Parlez-moi de vos envies !</span>
             <div className="mk-chat-form">
