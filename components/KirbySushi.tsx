@@ -1,8 +1,8 @@
-import Kirby from "@/components/Kirby";
+import Image from "next/image";
 
 // Scène « Kirby mange un sushi » (bannière de l'accueil).
-// Le Kirby est le sprite fourni (kirby-sit.png), animé uniquement par transformations
-// (déplacement, étirement, rotation) : aucune nouvelle pose n'est dessinée.
+// Les poses de Kirby sont les images fournies (public/home/kirby/eat-*.webp : repos, bouche ouverte, content), affichées
+// à tour de rôle et animées par transformations (déplacement, étirement, rotation) : aucune pose n'est dessinée ici.
 // Les sushis (nigiri saumon, maki, tamago) sont des dessins SVG originaux, sans personnage ni marque.
 
 function Salmon() {
@@ -59,7 +59,11 @@ function Spark({ kind }: { kind: "star" | "heart" }) {
 export default function KirbySushi({ className = "" }: { className?: string }) {
   return (
     <div className={`kirby-feast ${className}`} aria-hidden="true">
-      <Kirby className="kirby-feast-kirby" />
+      <span className="kirby-feast-kirby">
+        <Image src="/home/kirby/eat-idle.webp" alt="" width={248} height={238} unoptimized loading="eager" className="kirby-feast-pose kirby-feast-pose-idle" />
+        <Image src="/home/kirby/eat-open.webp" alt="" width={248} height={238} unoptimized loading="eager" className="kirby-feast-pose kirby-feast-pose-open" />
+        <Image src="/home/kirby/eat-happy.webp" alt="" width={248} height={238} unoptimized loading="eager" className="kirby-feast-pose kirby-feast-pose-happy" />
+      </span>
       <span className="kirby-feast-plate" />
       <span className="kirby-feast-ring kirby-feast-ring-1" />
       <span className="kirby-feast-ring kirby-feast-ring-2" />

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import { geocodeActivity } from "@/lib/geocode";
+import Image from "next/image";
 import Kirby from "@/components/Kirby";
 import { CATEGORIES, PRIORITIES, label } from "@/lib/activities";
 
@@ -175,7 +176,9 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
               <span className="kirby-lane-walker">
                 <span className="kirby-lane-dust" />
                 <span className="kirby-lane-shadow" />
-                <span className="kirby-lane-bob"><Kirby outfit="traveler" className="kirby-lane-img" /></span>
+                <span className="kirby-lane-bob">
+                  <Image src="/home/kirby/walk-strip.webp" alt="" width={984} height={225} unoptimized className="kirby-lane-strip" />
+                </span>
               </span>
             </div>
           ) : (
