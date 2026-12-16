@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import DayCard from "@/components/DayCard";
+import ProgramEditor from "@/components/ProgramEditor";
 import PageHero from "@/components/PageHero";
 import PageFooterArt from "@/components/PageFooterArt";
 
@@ -69,6 +70,7 @@ function Programme() {
   const [cmp, setCmp] = useState<{ days: Day[]; items: Item[] } | null>(null);
   const [error, setError] = useState("");
   const [canDelete, setCanDelete] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const loadVersions = useCallback(async () => {
     const { data, error } = await supabase().from("itinerary_versions").select("*").eq("trip_id", id).order("version_no", { ascending: false });
@@ -281,7 +283,7 @@ function Programme() {
       </section>
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {versions.length > 0 && (
-        <select value={selected ?? ""} onChange={(e) => { setSelected(e.target.value); setCached(false); setCmpId(""); }} className={input} aria-label="Version">
+        <select value={selected ?? ""} onChange={(e) => { setSelected(e.target.value); setCached(false); setCmpId(""); setEditing(false); }} className={input} aria-label="Version">
           {versions.map((v) => (
             <option key={v.id} value={v.id}>Version {v.version_no} · {v.label} · {new Date(v.created_at).toLocaleString("fr-FR")}</option>
           ))}
@@ -290,6 +292,11 @@ function Programme() {
       {canDelete && current && (
         <div className="flex justify-end">
           <button disabled={busy} className="text-sm text-red-700 underline" onClick={deleteVersion}>Supprimer cette génération</button>
+        </div>
+      )}
+      {current && !editing && selected === versions[0]?.id && days.length > 0 && (
+        <div className="flex justify-end">
+          <button className={button} onClick={() => setEditing(true)}>Modifier le programme</button>
         </div>
       )}
       {versions.length > 1 && current && (
@@ -329,7 +336,18 @@ function Programme() {
             {(s.conflicts ?? []).map((c) => <p key={c}>{c}</p>)}
             {s.notes && <p className="pt-2 opacity-70">{s.notes}</p>}
           </section>
-          {days.map((d, idx) => (
+          {editing && (
+            <ProgramEditor tripId={id} days={days} items={items} summary={current.summary as Record<string, unknown>} latestVersionId={current.id}
+              onCancel={() => setEditing(false)}
+              onSaved={async (versionId) => {
+                await loadVersions();
+                setSelected(versionId);
+                setEditing(false);
+                setCached(false);
+                setNote("Programme modifié : nouvelle version « Modification manuelle » (l'ancienne reste dans l'historique).");
+              }} />
+          )}
+          {!editing && days.map((d, idx) => (
             <DayCard key={d.id} index={idx + 1} date={d.day_date} city={d.city} notes={d.notes}
               items={items.filter((i) => i.day_id === d.id)} prevCity={idx > 0 ? days[idx - 1].city : null}
               acts={acts} legs={legs} arrival={trip?.arrival_place} departure={trip?.departure_place}
