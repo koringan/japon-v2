@@ -38,6 +38,9 @@ export default function KirbySushi({ className = "" }: { className?: string }) {
     <div className={`kirby-feast ${className}`} aria-hidden="true">
       <Kirby className="kirby-feast-kirby" />
       <span className="kirby-feast-plate" />
+      <span className="kirby-feast-ring kirby-feast-ring-1" />
+      <span className="kirby-feast-ring kirby-feast-ring-2" />
+      <span className="kirby-feast-ring kirby-feast-ring-3" />
       <span className="kirby-feast-wind kirby-feast-wind-1" />
       <span className="kirby-feast-wind kirby-feast-wind-2" />
       <span className="kirby-feast-wind kirby-feast-wind-3" />

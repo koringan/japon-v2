@@ -1107,64 +1107,77 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   to   { transform: none; opacity: 1; }
 }
 
-/* Chemin de promenade : Kirby (sprite fourni) marche d'un bout à l'autre puis fait demi-tour.
-   Trois couches de transformations : déplacement (.walker), demi-tour (.turn) et pas (.bob).
-   Un cycle de pas = 0,4 s pour deux appuis : petits pas rapides, balancement ±4°, très léger rebond. */
+/* Promenade : Kirby (sprite fourni) marche vers la droite à petits pas rapides.
+   C'est le décor qui défile (sol pointillé, pétales), comme dans un jeu de plateforme :
+   un point du sol par pas, donc les pieds ne « glissent » pas. Pas = 0,4 s pour deux appuis :
+   écrasement et inclinaison à l'appui, rebond au passage, léger balancement des hanches. */
 .kirby-lane {
   --lane-kirby: 2.4rem;
   position: relative; flex: 1 1 11rem; min-width: 0; max-width: 22rem; height: 3rem;
-  container-type: inline-size; pointer-events: none;
+  container-type: inline-size; pointer-events: none; overflow: hidden;
 }
-.kirby-lane-path { position: absolute; left: 0; right: 0; bottom: 2px; border-bottom: 2.5px dotted #e5a9ba; opacity: .85; }
-.kirby-lane-walker { position: absolute; left: 0; bottom: 3px; width: var(--lane-kirby); height: var(--lane-kirby); }
-.kirby-lane-turn { position: absolute; inset: 0; animation: kirby-lane-turn 12s linear infinite; }
-.kirby-lane-bob { position: absolute; inset: 0; transform-origin: 50% 100%; animation: kirby-step .4s ease-in-out infinite; }
+.kirby-lane-ground {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 6px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+.kirby-lane-ground::before {
+  content: ""; position: absolute; left: 0; bottom: 1px; width: calc(100% + 24px); height: 4px;
+  background: radial-gradient(circle at 2px 2px, #e0a0b3 1.7px, transparent 2.3px) 0 0 / 12px 4px repeat-x;
+  animation: kirby-ground .4s linear infinite;
+}
+.kirby-lane-petal {
+  position: absolute; left: 0; width: 7px; height: 5px; border-radius: 70% 30% 70% 30%; background: #f6bfd0; opacity: 0;
+}
+.kirby-lane-petal-1 { bottom: 24px; }
+.kirby-lane-petal-2 { bottom: 12px; width: 5px; height: 4px; }
+.kirby-lane-petal-3 { bottom: 34px; width: 6px; height: 4px; }
+@supports (width: 1cqw) {
+  .kirby-lane-petal { opacity: .9; animation: kirby-petal 4.6s linear infinite; }
+  .kirby-lane-petal-2 { animation-duration: 3.4s; animation-delay: -1.4s; }
+  .kirby-lane-petal-3 { animation-duration: 5.6s; animation-delay: -3.3s; }
+}
+.kirby-lane-walker { position: absolute; z-index: 2; left: 22%; bottom: 3px; width: var(--lane-kirby); height: var(--lane-kirby); }
+.kirby-lane-bob { position: absolute; inset: 0; transform-origin: 50% 100%; animation: kirby-step .4s linear infinite; }
 .kirby-lane-img { display: block; width: 100%; height: auto; }
 .kirby-lane-shadow {
   position: absolute; left: 16%; right: 16%; bottom: -3px; height: 5px; border-radius: 50%;
-  background: rgb(122 40 70 / .2); animation: kirby-step-shadow .4s ease-in-out infinite;
+  background: rgb(122 40 70 / .2); animation: kirby-step-shadow .4s linear infinite;
 }
 .kirby-lane-dust {
   position: absolute; left: 6%; bottom: 0; width: 7px; height: 7px; border-radius: 50%; background: #f8dfe7;
   box-shadow: -6px 1px 0 -1px #f8dfe7, -11px 2px 0 -2px #f8dfe7; opacity: 0;
   animation: kirby-step-dust .4s ease-out infinite;
 }
-@supports (width: 1cqw) {
-  .kirby-lane-walker { animation: kirby-lane-travel 12s linear infinite; }
+@keyframes kirby-ground { to { transform: translateX(-24px); } }
+@keyframes kirby-petal {
+  from { transform: translateX(100cqw) rotate(0deg); }
+  to   { transform: translateX(-20px) rotate(300deg); }
 }
+/* Pas : appui (écrasé, penché) → rebond (étiré, redressé) → appui de l'autre côté. Les montées
+   décélèrent et les descentes accélèrent, comme un vrai petit saut. */
 @keyframes kirby-step {
-  0%, 100% { transform: translateY(0) rotate(-4deg) scale(1.05, .94); }
-  25%      { transform: translateY(-2.5px) rotate(0deg) scale(.99, 1.02); }
-  50%      { transform: translateY(0) rotate(4deg) scale(1.05, .94); }
-  75%      { transform: translateY(-2.5px) rotate(0deg) scale(.99, 1.02); }
+  0%, 100% { transform: translate(-1px, 0) rotate(-5deg) skewX(2deg) scale(1.07, .91); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  25%      { transform: translate(0, -3.5px) rotate(-.5deg) skewX(0) scale(.98, 1.04); animation-timing-function: cubic-bezier(.7, 0, .8, .3); }
+  50%      { transform: translate(1px, 0) rotate(5deg) skewX(-2deg) scale(1.07, .91); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  75%      { transform: translate(0, -3.5px) rotate(.5deg) skewX(0) scale(.98, 1.04); animation-timing-function: cubic-bezier(.7, 0, .8, .3); }
 }
 @keyframes kirby-step-shadow {
-  0%, 50%, 100% { transform: scaleX(1.05); opacity: 1; }
-  25%, 75%      { transform: scaleX(.78); opacity: .55; }
+  0%, 50%, 100% { transform: scaleX(1.08); opacity: 1; }
+  25%, 75%      { transform: scaleX(.76); opacity: .5; }
 }
 @keyframes kirby-step-dust {
   0%   { transform: translate(2px, 0) scale(.3); opacity: .9; }
-  22%  { transform: translate(-5px, -3px) scale(1); opacity: 0; }
+  22%  { transform: translate(-6px, -3px) scale(1); opacity: 0; }
   50%  { transform: translate(2px, 0) scale(.3); opacity: .9; }
-  72%  { transform: translate(-5px, -3px) scale(1); opacity: 0; }
+  72%  { transform: translate(-6px, -3px) scale(1); opacity: 0; }
   100% { transform: translate(2px, 0) scale(.3); opacity: 0; }
-}
-@keyframes kirby-lane-travel {
-  0%   { transform: translateX(0); }
-  46%  { transform: translateX(calc(100cqw - var(--lane-kirby))); }
-  50%  { transform: translateX(calc(100cqw - var(--lane-kirby))); }
-  96%  { transform: translateX(0); }
-  100% { transform: translateX(0); }
-}
-@keyframes kirby-lane-turn {
-  0%, 46%  { transform: scaleX(1); }
-  49%, 96% { transform: scaleX(-1); }
-  99%, 100% { transform: scaleX(1); }
 }
 
 /* Accueil : Kirby (sprite assis fourni) mange un sushi. Boucle de 7 s :
-   le sushi attend sur son assiette → Kirby se penche et l'aspire → il l'avale (écrasement,
-   étirement, petits sauts) → étincelles → un nouveau sushi arrive.
+   le sushi attend sur son assiette → Kirby s'accroupit, gonfle en tremblant pendant que des
+   anneaux et du vent aspirent le sushi → gloups (deux gorgées) → grand saut de joie et étincelles →
+   un nouveau sushi arrive.
    Uniquement des transformations du sprite ; le sushi est un SVG original. */
 .kirby-feast { --k: 112px; position: relative; flex: none; width: calc(var(--k) * 1.95); height: var(--k); margin-bottom: -2px; }
 .kirby-feast-kirby {
@@ -1184,6 +1197,14 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 .kirby-feast-spark-1 { left: calc(var(--k) * .5); top: calc(var(--k) * .04); }
 .kirby-feast-spark-2 { left: calc(var(--k) * .8); top: calc(var(--k) * .18); animation-delay: .12s; }
 .kirby-feast-spark-3 { left: calc(var(--k) * .22); top: calc(var(--k) * .12); animation-delay: .24s; }
+.kirby-feast-ring {
+  position: absolute; z-index: 2; left: calc(var(--k) * .34); bottom: calc(var(--k) * .14);
+  width: calc(var(--k) * .56); height: calc(var(--k) * .56); border-radius: 50%; opacity: 0;
+  border: 2px solid #fff; box-shadow: 0 0 0 1px rgb(150 120 190 / .25), inset 0 0 0 1px rgb(150 120 190 / .15);
+  animation: kirby-feast-ring 7s ease-in infinite;
+}
+.kirby-feast-ring-2 { animation-delay: .5s; }
+.kirby-feast-ring-3 { animation-delay: 1s; }
 .kirby-feast-wind {
   position: absolute; z-index: 2; height: 2.5px; width: calc(var(--k) * .3); border-radius: 3px; opacity: 0;
   background: #fff; box-shadow: 0 0 0 1px rgb(150 120 190 / .28); transform-origin: 100% 50%;
@@ -1193,43 +1214,61 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 .kirby-feast-wind-2 { left: calc(var(--k) * 1.1); bottom: calc(var(--k) * .38); animation-delay: .1s; }
 .kirby-feast-wind-3 { left: calc(var(--k) * .95); bottom: calc(var(--k) * .5); rotate: -12deg; animation-delay: .2s; }
 @keyframes kirby-feast-kirby {
-  0%, 30%  { transform: none; }
-  15%      { transform: scale(1.012, .99); }
-  36%      { transform: rotate(-3deg) scale(1.04, 1.02); }
-  44%      { transform: translateX(-1%) rotate(-2deg) scale(1.15, 1.1); }
-  54%      { transform: translateX(-1%) rotate(-1deg) scale(1.23, 1.17); }
-  60%      { transform: translateX(0) scale(1.27, 1.19); }
-  63%      { transform: translateY(2%) scale(1.07, .88); }
-  67%      { transform: translateY(-11%) rotate(-2deg) scale(.95, 1.09); }
-  72%      { transform: translateY(1%) scale(1.07, .92); }
-  76%      { transform: translateY(-6%) scale(.98, 1.04); }
-  80%      { transform: translateY(0) scale(1.03, .97); }
-  86%, 100% { transform: none; }
+  0%, 24%  { transform: none; animation-timing-function: ease-in-out; }
+  12%      { transform: scale(1.012, .988); }
+  29%      { transform: scale(1.1, .88); }                                     /* s'accroupit (anticipation) */
+  34%      { transform: translateY(-4%) scale(.96, 1.1); }                     /* se redresse, prend de l'air */
+  38%      { transform: rotate(-4deg) skewX(3deg) scale(1.1, 1.06); }
+  40%      { transform: translateX(-1.2%) rotate(-4deg) skewX(3deg) scale(1.13, 1.08); }
+  42%      { transform: translateX(1.2%) rotate(-4deg) skewX(3deg) scale(1.15, 1.1); }
+  44%      { transform: translateX(-1.2%) rotate(-5deg) skewX(4deg) scale(1.18, 1.12); }
+  46%      { transform: translateX(1.2%) rotate(-5deg) skewX(4deg) scale(1.2, 1.13); }
+  48%      { transform: translateX(-1.2%) rotate(-5deg) skewX(4deg) scale(1.22, 1.15); }
+  50%      { transform: translateX(1.2%) rotate(-5deg) skewX(4deg) scale(1.24, 1.16); }
+  52%      { transform: translateX(-1.2%) rotate(-5deg) skewX(4deg) scale(1.26, 1.17); }
+  54%      { transform: translateX(1.2%) rotate(-5deg) skewX(4deg) scale(1.28, 1.18); }
+  57%      { transform: translateX(0) rotate(-3deg) skewX(2deg) scale(1.32, 1.2); }   /* plein à craquer */
+  60%      { transform: scale(1.34, 1.2); }
+  62%      { transform: translateY(2%) scale(1.02, .86); }                           /* gloups */
+  64%      { transform: translateY(-3%) scale(.97, 1.08); }
+  66%      { transform: translateY(1%) scale(1.06, .92); }                           /* 2e gorgée */
+  70%      { transform: translateY(-14%) rotate(-3deg) scale(.94, 1.12); }          /* grand saut de joie */
+  74%      { transform: translateY(1%) scale(1.1, .88); }
+  78%      { transform: translateY(-7%) rotate(2deg) scale(.97, 1.05); }
+  82%      { transform: translateY(0) scale(1.04, .96); }
+  88%, 100% { transform: none; }
 }
 @keyframes kirby-feast-sushi {
   0%   { transform: none; opacity: 1; animation-timing-function: ease-in-out; }
   16%  { transform: rotate(-3deg); }
-  26%  { transform: rotate(3deg); }
-  33%  { transform: none; opacity: 1; animation-timing-function: ease-in; }
-  36%  { transform: translate(calc(var(--k) * -.02), calc(var(--k) * -.03)) rotate(-6deg); }
-  39%  { transform: translate(calc(var(--k) * -.07), calc(var(--k) * -.1)) rotate(5deg); }
-  45%  { transform: translate(calc(var(--k) * -.22), calc(var(--k) * -.23)) rotate(-14deg) scale(1.05, .95); }
-  51%  { transform: translate(calc(var(--k) * -.5), calc(var(--k) * -.34)) rotate(-30deg) scale(1.14, .84); }
-  56%  { transform: translate(calc(var(--k) * -.8), calc(var(--k) * -.26)) rotate(-52deg) scale(.86, .7); opacity: 1; }
-  59%  { transform: translate(calc(var(--k) * -.88), calc(var(--k) * -.22)) rotate(-70deg) scale(.3, .25); opacity: 1; }
-  60%, 86% { transform: scale(0); opacity: 0; }
-  92%  { transform: scale(1.18); opacity: 1; }
-  96%  { transform: scale(.95); opacity: 1; }
+  24%  { transform: rotate(3deg); }
+  32%  { transform: none; opacity: 1; animation-timing-function: ease-in; }
+  38%  { transform: translate(calc(var(--k) * -.01), calc(var(--k) * -.02)) rotate(-7deg); }
+  41%  { transform: translate(calc(var(--k) * -.04), calc(var(--k) * -.08)) rotate(6deg); }
+  46%  { transform: translate(calc(var(--k) * -.16), calc(var(--k) * -.2)) rotate(-12deg) scale(1.04, .96); }
+  51%  { transform: translate(calc(var(--k) * -.42), calc(var(--k) * -.34)) rotate(-28deg) scale(1.14, .84); }
+  56%  { transform: translate(calc(var(--k) * -.78), calc(var(--k) * -.27)) rotate(-52deg) scale(.88, .7); opacity: 1; }
+  59%  { transform: translate(calc(var(--k) * -.88), calc(var(--k) * -.22)) rotate(-72deg) scale(.28, .24); opacity: 1; }
+  60%, 88% { transform: scale(0); opacity: 0; }
+  93%  { transform: scale(1.18); opacity: 1; }
+  97%  { transform: scale(.95); opacity: 1; }
   100% { transform: none; opacity: 1; }
 }
 @keyframes kirby-feast-wind {
-  0%, 32%  { transform: translateX(calc(var(--k) * .3)) scaleX(.4); opacity: 0; }
-  38%      { opacity: .9; }
-  47%      { transform: translateX(calc(var(--k) * -.3)) scaleX(1); opacity: .9; }
-  48%      { transform: translateX(calc(var(--k) * .3)) scaleX(.4); opacity: 0; }
-  52%      { opacity: .9; }
-  59%      { transform: translateX(calc(var(--k) * -.3)) scaleX(1); opacity: 0; }
+  0%, 34%  { transform: translateX(calc(var(--k) * .3)) scaleX(.4); opacity: 0; }
+  40%      { opacity: .9; }
+  48%      { transform: translateX(calc(var(--k) * -.3)) scaleX(1); opacity: .9; }
+  49%      { transform: translateX(calc(var(--k) * .3)) scaleX(.4); opacity: 0; }
+  53%      { opacity: .9; }
+  60%      { transform: translateX(calc(var(--k) * -.3)) scaleX(1); opacity: 0; }
   100%     { transform: translateX(calc(var(--k) * -.3)) scaleX(1); opacity: 0; }
+}
+/* Anneaux d'aspiration : cercles qui se resserrent vers la bouche (effet générique). */
+@keyframes kirby-feast-ring {
+  0%, 36%  { transform: scale(1.7); opacity: 0; }
+  40%      { opacity: .8; }
+  48%      { transform: scale(.18); opacity: 0; }
+  100%     { transform: scale(.18); opacity: 0; }
 }
 @keyframes kirby-feast-spark {
   0%, 62%  { transform: translateY(0) scale(.3); opacity: 0; }
@@ -1252,8 +1291,8 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 @media (prefers-reduced-motion: reduce) {
   .kirby-send .kirby-runner, .kirby-send .kirby-runner-img, .kirby-send .kirby-runner-shadow, .kirby-dots i { transition: none !important; animation: none !important; transform: none !important; }
   .kirby-lane *, .kirby-feast * { animation: none !important; }
-  .kirby-lane-dust { display: none; }
-  .kirby-feast-spark, .kirby-feast-wind { display: none; }
+  .kirby-lane-dust, .kirby-lane-petal { display: none; }
+  .kirby-feast-spark, .kirby-feast-wind, .kirby-feast-ring { display: none; }
   .kirby-dots i { opacity: 1; }
 }
 
