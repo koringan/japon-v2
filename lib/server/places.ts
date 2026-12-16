@@ -7,6 +7,8 @@
 // Règles de conservation (https://developers.google.com/maps/documentation/places/web-service/policies) : seul le place ID
 // peut être gardé ; les noms de photos expirent et ne sont jamais gardés.
 
+import type { NearbyKind, NearbyPlace } from "@/lib/nearby";
+
 const BASE = "https://places.googleapis.com/v1";
 
 export const placesEnabled = () => Boolean(process.env.GOOGLE_MAPS_API_KEY);
@@ -79,17 +81,12 @@ export async function photoUri(photoName: string, maxWidthPx: number): Promise<s
   return typeof data.photoUri === "string" && data.photoUri.startsWith("https://") ? data.photoUri : null;
 }
 
-export const NEARBY_KINDS = {
+// Types Google (Table A des types de lieux) par catégorie de « À proximité ».
+export const NEARBY_KINDS: Record<NearbyKind, readonly string[]> = {
   restaurant: ["restaurant"],
   cafe: ["cafe", "coffee_shop", "bakery", "tea_house"],
   sight: ["tourist_attraction", "museum", "park", "garden", "historical_landmark", "buddhist_temple", "shinto_shrine", "castle", "art_gallery", "cultural_landmark", "aquarium", "zoo", "amusement_park"],
   bar: ["bar", "pub", "japanese_izakaya_restaurant"],
-} as const;
-export type NearbyKind = keyof typeof NEARBY_KINDS;
-export const isNearbyKind = (k: unknown): k is NearbyKind => typeof k === "string" && Object.hasOwn(NEARBY_KINDS, k);
-
-export type NearbyPlace = {
-  id: string; name: string; type: string | null; rating: number; reviews: number; price: string | null; distance_m: number; mapsUri: string;
 };
 
 const PRICE: Record<string, string> = {
@@ -124,7 +121,7 @@ export async function nearby(q: { lat: number; lon: number; radius: number; kind
     mask: "places.id,places.displayName,places.location,places.rating,places.userRatingCount,places.priceLevel,places.primaryTypeDisplayName,places.businessStatus",
   });
   const here = { lat: q.lat, lon: q.lon };
-  const scored: (NearbyPlace & { score: number })[] = [];
+  const scored: { place: NearbyPlace; score: number }[] = [];
   for (const p of data.places ?? []) {
     const lat = p.location?.latitude, lon = p.location?.longitude;
     if (!p.id || !p.displayName?.text || typeof lat !== "number" || typeof lon !== "number") continue;
@@ -134,12 +131,14 @@ export async function nearby(q: { lat: number; lon: number; radius: number; kind
     // Moyenne « bayésienne » : une note de 4,8 sur 31 avis ne passe pas devant 4,6 sur 2 000 avis.
     const score = (p.rating * p.userRatingCount + 3.8 * 50) / (p.userRatingCount + 50);
     scored.push({
-      id: p.id, name: p.displayName.text, type: p.primaryTypeDisplayName?.text ?? null, rating: p.rating, reviews: p.userRatingCount,
-      price: p.priceLevel ? PRICE[p.priceLevel] ?? null : null, distance_m: Math.round(haversine(here, { lat, lon })), mapsUri: placeUrl(p.id, p.displayName.text), score,
+      score,
+      place: {
+        id: p.id, name: p.displayName.text, altName: null, type: p.primaryTypeDisplayName?.text ?? null, rating: p.rating, reviews: p.userRatingCount,
+        price: p.priceLevel ? PRICE[p.priceLevel] ?? null : null, distance_m: Math.round(haversine(here, { lat, lon })),
+        mapsUri: placeUrl(p.id, p.displayName.text), website: null,
+      },
     });
   }
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, 12).map((p) => ({
-    id: p.id, name: p.name, type: p.type, rating: p.rating, reviews: p.reviews, price: p.price, distance_m: p.distance_m, mapsUri: p.mapsUri,
-  }));
+  return scored.slice(0, 12).map((s) => s.place);
 }
