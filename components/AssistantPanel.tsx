@@ -168,13 +168,14 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
           </button>
           {busy ? (
             <div className="kirby-lane" aria-hidden="true">
-              <span className="kirby-lane-path" />
+              <span className="kirby-lane-ground" />
+              <span className="kirby-lane-petal kirby-lane-petal-1" />
+              <span className="kirby-lane-petal kirby-lane-petal-2" />
+              <span className="kirby-lane-petal kirby-lane-petal-3" />
               <span className="kirby-lane-walker">
-                <span className="kirby-lane-turn">
-                  <span className="kirby-lane-dust" />
-                  <span className="kirby-lane-shadow" />
-                  <span className="kirby-lane-bob"><Kirby outfit="traveler" className="kirby-lane-img" /></span>
-                </span>
+                <span className="kirby-lane-dust" />
+                <span className="kirby-lane-shadow" />
+                <span className="kirby-lane-bob"><Kirby outfit="traveler" className="kirby-lane-img" /></span>
               </span>
             </div>
           ) : (
