@@ -1,5 +1,6 @@
 // Couche IA interchangeable : seul ce fichier connaît Gemini. Utilisation côté serveur uniquement.
-export type AiProvider = { generateJson<T>(system: string, prompt: string): Promise<T> };
+// budgetMs : durée totale max (tous essais compris) ; par défaut 105 s, sous le maxDuration de 120 s des routes de génération.
+export type AiProvider = { generateJson<T>(system: string, prompt: string, opts?: { budgetMs?: number }): Promise<T> };
 
 export class AiError extends Error {
   constructor(public code: "quota" | "config" | "invalid" | "timeout" | "unavailable", message: string) {
@@ -8,26 +9,37 @@ export class AiError extends Error {
   }
 }
 
+function thinkingConfigFor(model: string): Record<string, unknown> | undefined {
+  const m = /gemini-(\d+)(?:\.(\d+))?/.exec(model);
+  if (!m) return undefined;
+  const major = Number(m[1]), minor = Number(m[2] ?? 0);
+  if (major >= 3) return { thinkingLevel: "low" };
+  if (major === 2 && minor >= 5) return /pro/.test(model) ? { thinkingBudget: 128 } : { thinkingBudget: 0 };
+  return undefined;
+}
+
 export function getAi(): AiProvider {
   const key = process.env.GEMINI_API_KEY;
   const model = process.env.GEMINI_MODEL;
   if (!key || !model) throw new AiError("config", "Configuration Gemini absente : vérifie GEMINI_API_KEY et GEMINI_MODEL dans Vercel.");
 
   return {
-    async generateJson<T>(system: string, prompt: string): Promise<T> {
-      // Paramètres volontairement compatibles entre générations Gemini.
-      // Certains anciens noms de modèles sont désormais routés automatiquement vers de nouveaux modèles.
-      const generationConfig = {
-        responseMimeType: "application/json",
-        temperature: 0.4,
-      };
+    async generateJson<T>(system: string, prompt: string, opts?: { budgetMs?: number }): Promise<T> {
+      // Les modèles Gemini « réfléchissent » avant de répondre : sur un programme complet, cette réflexion peut à elle seule
+      // dépasser le délai. On la limite (peu de réflexion suffit pour placer des activités). Le réglage dépend de la génération
+      // du modèle ; si l'API le refuse (400), on réessaie sans. GEMINI_THINKING=default désactive ce réglage.
+      const thinking = process.env.GEMINI_THINKING === "default" ? undefined : thinkingConfigFor(model);
+      const baseConfig = { responseMimeType: "application/json", temperature: 0.4 };
+      const deadline = Date.now() + (opts?.budgetMs ?? 105_000);
 
       // 500/502/503/504 = problème côté Google (modèle surchargé, indisponible un instant) : on réessaie.
       // Un modèle de secours (GEMINI_FALLBACK_MODEL, optionnel) prend le relais à la dernière tentative.
       const fallback = process.env.GEMINI_FALLBACK_MODEL;
       const attempts = [model, model, fallback && fallback !== model ? fallback : model];
       let res!: Response;
+      let useThinking = !!thinking;
       for (let i = 0; i < attempts.length; i++) {
+        const generationConfig = useThinking ? { ...baseConfig, thinkingConfig: thinking } : baseConfig;
         try {
           res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${attempts[i]}:generateContent`, {
             method: "POST",
@@ -37,8 +49,7 @@ export function getAi(): AiProvider {
               contents: [{ role: "user", parts: [{ text: prompt }] }],
               generationConfig,
             }),
-            // Le timeout reste inférieur à maxDuration de la route de génération.
-            signal: AbortSignal.timeout(90_000),
+            signal: AbortSignal.timeout(Math.max(5_000, deadline - Date.now())),
           });
         } catch (error) {
           if (error instanceof DOMException && error.name === "TimeoutError") {
@@ -46,7 +57,14 @@ export function getAi(): AiProvider {
           }
           throw error;
         }
-        if (![500, 502, 503, 504].includes(res.status) || i === attempts.length - 1) break;
+        if (res.status === 400 && useThinking) {
+          // Réglage de réflexion non supporté par ce modèle : même modèle, sans réglage.
+          console.warn("Gemini 400 avec thinkingConfig, nouvelle tentative sans :", (await res.clone().text().catch(() => "")).slice(0, 300));
+          useThinking = false;
+          i--;
+          continue;
+        }
+        if (![500, 502, 503, 504].includes(res.status) || i === attempts.length - 1 || Date.now() > deadline - 20_000) break;
         console.warn(`Gemini ${res.status} sur ${attempts[i]}, nouvelle tentative (${i + 1}/${attempts.length - 1})`);
         await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
       }

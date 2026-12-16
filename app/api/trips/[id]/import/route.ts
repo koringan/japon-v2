@@ -25,7 +25,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     await quota(sb, id, "import", 40);
     const page = await fetchPage(url);
-    const out = await getAi().generateJson<Out>(SYSTEM, JSON.stringify({ url, ...page }));
+    const out = await getAi().generateJson<Out>(SYSTEM, JSON.stringify({ url, ...page }), { budgetMs: 50_000 });
     const response = {
       draft: {
         name: str(out.name, 120), description: str(out.description, 600), city: str(out.city, 80), place: str(out.place, 200),
