@@ -8,6 +8,7 @@ import { CATEGORIES, PRIORITIES, STATUSES, label } from "@/lib/activities";
 import Kirby from "@/components/Kirby";
 import PlaceThumbnail from "@/components/PlaceThumbnail";
 import AssistantPanel from "@/components/AssistantPanel";
+import Nearby from "@/components/Nearby";
 import PageHero from "@/components/PageHero";
 import PageFooterArt from "@/components/PageFooterArt";
 import { mapsSearchUrl } from "@/lib/maps";
@@ -88,7 +89,9 @@ function ActivityForm(props: { tripId: string; initial?: Activity; draft?: Parti
 
 function Envies() {
   const { id } = useParams<{ id: string }>();
-  const ask = useSearchParams().get("ask") ?? "";
+  const params = useSearchParams();
+  const ask = params.get("ask") ?? "";
+  const [tab, setTab] = useState<"envies" | "proximite">(params.get("tab") === "proximite" ? "proximite" : "envies");
   const [people, setPeople] = useState<Person[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [votes, setVotes] = useState<Vote[]>([]);
@@ -166,6 +169,12 @@ function Envies() {
     form.reset();
     load();
   }
+  function switchTab(next: "envies" | "proximite") {
+    setTab(next);
+    const url = new URL(window.location.href);
+    if (next === "envies") url.searchParams.delete("tab"); else url.searchParams.set("tab", next);
+    window.history.replaceState(null, "", url);
+  }
   function openDraft(d: Record<string, unknown>, note: string) {
     setDraft(d as Partial<Activity>);
     setDraftKey((k) => k + 1);
@@ -184,6 +193,14 @@ function Envies() {
     <PageHero title="Nos envies" subtitle={activities.length === 0 ? "Ajoutez la première idée du voyage !" : `${activities.length} idée${activities.length > 1 ? "s" : ""} à découvrir ensemble`} />
     <main className="scrapbook-page scrapbook-wishes mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <Link href={`/trip/${id}`} className="mk-back">← Retour au voyage</Link>
+      <div role="tablist" aria-label="Mes envies ou lieux à proximité" className="mk-tabs">
+        {([["envies", "Mes envies"], ["proximite", "À proximité"]] as const).map(([k, l]) => (
+          <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => switchTab(k)}>{l}</button>
+        ))}
+      </div>
+      {tab === "proximite" && <Nearby tripId={id} />}
+      {/* L'onglet des envies reste monté (masqué) : le brouillon et l'assistant ne sont pas perdus en changeant d'onglet. */}
+      <div className={tab === "envies" ? "space-y-6" : "hidden"}>
       <AssistantPanel tripId={id} onDraft={openDraft} onChanged={load} initialText={ask} />
       {importNote && <p className="text-sm">{importNote}</p>}
       {adding ? (
@@ -211,7 +228,7 @@ function Envies() {
             ) : (
               <>
                 <div className="flex min-w-0 items-start gap-3">
-                  <PlaceThumbnail name={a.name} place={a.place} city={a.city} category={a.category} size={104} />
+                  <PlaceThumbnail name={a.name} place={a.place} city={a.city} category={a.category} size={104} tripId={id} activityId={a.id} />
                   <div className="min-w-0 flex-1">
                     <h2 className="break-words text-lg leading-snug">{a.name}</h2>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -272,6 +289,7 @@ function Envies() {
           </article>
         );
       })}
+      </div>
       </div>
       {error && <p role="alert" className="text-red-700">{error}</p>}
     </main>
