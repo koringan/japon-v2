@@ -206,7 +206,7 @@ function Envies() {
         const myVote = vs.find((v) => v.participant_id === mine?.id)?.priority;
         const author = person(a.author_id);
         return (
-          <article key={a.id} className="group flex h-full flex-col space-y-3 rounded-2xl border border-stone-300/80 bg-white/80 p-4 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-sakura-300 hover:shadow-lg sm:p-5">
+          <article key={a.id} className="group flex h-full flex-col space-y-3 rounded-2xl border border-stone-300/80 bg-white/80 p-4 shadow-sm hover:border-sakura-300 sm:p-5">
             {editing === a.id ? (
               <ActivityForm tripId={id} initial={a} onError={setError} onDone={() => { setEditing(null); load(); }} />
             ) : (
