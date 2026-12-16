@@ -100,7 +100,7 @@ async function searchCommons(query: string, name: string, place?: string | null,
     .map((page) => ({ page, score: scoreCandidate(page, name, place, city) }))
     .filter((candidate) => candidate.score >= 0)
     .sort((a, b) => b.score - a.score)
-    .map(({ page, score }) => {
+    .map(({ page }) => {
       const info = page.imageinfo?.[0];
       const url = info?.thumburl ?? info?.url;
       if (!url || !info?.descriptionurl) return null;
@@ -161,26 +161,24 @@ export default function PlaceThumbnail({
 }: {
   name: string; place?: string | null; city?: string | null; category: string; size?: number;
 }) {
-  const [images, setImages] = useState<PlaceImage[]>([]);
-  const [imageIndex, setImageIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
+  // Les résultats sont rangés avec la clé de recherche qui les a produits : quand le nom, le lieu ou la
+  // ville changent, l'état devient « en chargement » par simple comparaison, sans setState dans l'effet.
+  const lookupKey = [name, place, city].join("|");
+  const [result, setResult] = useState<{ key: string; images: PlaceImage[]; index: number } | null>(null);
+  const current = result?.key === lookupKey ? result : null;
+  const loading = current === null;
+  const images = current?.images ?? [];
+  const imageIndex = current?.index ?? 0;
 
   useEffect(() => {
     let active = true;
-    setImages([]);
-    setImageIndex(0);
-    setLoading(true);
-    findPlaceImages(name, place, city).then((results) => {
-      if (!active) return;
-      setImages(results);
-      setLoading(false);
-    }).catch(() => {
-      if (!active) return;
-      setImages([]);
-      setLoading(false);
-    });
+    findPlaceImages(name, place, city)
+      .catch(() => [] as PlaceImage[])
+      .then((results) => {
+        if (active) setResult({ key: lookupKey, images: results, index: 0 });
+      });
     return () => { active = false; };
-  }, [name, place, city]);
+  }, [name, place, city, lookupKey]);
 
   const image = images[imageIndex] ?? null;
   const hasImage = Boolean(image);
@@ -192,8 +190,10 @@ export default function PlaceThumbnail({
           <a href={image.page} target="_blank" rel="noopener noreferrer"
             title={`Crédit : ${image.credit} · Licence : ${image.license}`}
             aria-label={`Voir la photo de ${name} et ses crédits`}>
+            {/* Photos Wikimedia Commons (hôtes variables) : next/image exigerait une liste de domaines. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={image.url} alt={`Photo de ${name}`} loading="lazy"
-              onError={() => setImageIndex((index) => index + 1)}
+              onError={() => setResult((prev) => (prev && prev.key === lookupKey ? { ...prev, index: prev.index + 1 } : prev))}
               className="h-full w-full object-cover" />
           </a>
         ) : (
