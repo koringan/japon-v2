@@ -48,6 +48,29 @@ Si tu changes une variable dans Vercel, relance un déploiement (**Deployments**
 ## 8. Vérifier la sécurité (optionnel, 5 minutes)
 Sur ton ordinateur, avec Node.js installé : copie `.env.example` en `.env.local`, remplis les valeurs, puis dans le dossier : `npm install` et `npm run test:smoke`. Tu dois lire « Tout est OK ». Ensuite, supprime le voyage « TEST automatique » dans Supabase (**Table Editor** > `trips`).
 
+## 9. Photos Google, « À proximité » et carte Google (optionnel, payant au-delà des quotas gratuits)
+Sans cette étape, le site marche comme avant : photos Wikimedia Commons, carte OpenStreetMap, et l'onglet **À proximité** indique qu'il n'est pas activé. Avec elle :
+- les envies, le programme et l'accueil affichent la **photo Google Maps** du lieu (Wikimedia reste le repli) ;
+- l'onglet **À proximité** (dans « Mes envies ») liste les restaurants, cafés, lieux à voir et bars bien notés (4,0 et plus, au moins 30 avis) autour d'une envie placée sur la carte ;
+- la page **Carte** utilise Google Maps (si Google refuse la clé, le site rebascule seul sur OpenStreetMap).
+
+**Coût.** D'après la [grille tarifaire Google Maps Platform](https://developers.google.com/maps/billing/pricing) (consultée le 16/12/2026), chaque mois : 10 000 chargements de carte gratuits puis 7 $ les 1 000 ; 1 000 photos gratuites puis 7 $ les 1 000 ; 1 000 recherches « À proximité » gratuites puis 35 $ les 1 000. La recherche du lieu et la liste des photos d'un lieu ne sont pas facturées. Google précise que ces crédits gratuits vont évoluer (sans date) : recontrôle la grille avant de t'y fier. Google Cloud demande en pratique un compte de facturation avec carte bancaire pour créer des clés Maps Platform (à confirmer à la création du projet).
+
+**Garde-fous à mettre en place** : dans Google Cloud, **Facturation** > **Budgets et alertes** (une alerte à 5 € par exemple), et **API et services** > **Quotas** pour plafonner les requêtes par jour de « Places API (New) » et de « Maps JavaScript API ». Côté site, un budget par voyage et par 24 h limite déjà les appels payants : 400 unités par défaut (une photo = 1, une recherche « À proximité » = 5), réglable avec `GOOGLE_PLACES_DAILY_UNITS`. Les photos ne sont jamais conservées (Google l'interdit) : elles sont redemandées à chaque rechargement de page, pour les seules vignettes visibles.
+
+1. Sur console.cloud.google.com : crée un projet et rattache-lui la facturation.
+2. **API et services** > **Bibliothèque** : active **Maps JavaScript API** et **Places API (New)** (pas l'ancienne « Places API »).
+3. **API et services** > **Identifiants** > **Créer des identifiants** > **Clé API**, deux fois :
+   - une clé **navigateur** : restriction d'application « Sites web » avec `https://ton-site.vercel.app/*` (ajoute `http://localhost:3000/*` pour tester chez toi), restriction d'API : Maps JavaScript API seulement. Elle sera visible dans le navigateur : c'est normal, la restriction par site la protège ;
+   - une clé **serveur** : restriction d'API : Places API (New) seulement. Elle ne doit jamais commencer par `NEXT_PUBLIC_`.
+4. (Facultatif) **Maps Platform** > **Gestion des cartes** : crée un identifiant de carte JavaScript (gratuit). Sans lui, le site utilise `DEMO_MAP_ID`, l'identifiant de démonstration de Google.
+5. Dans Supabase (**SQL Editor**) : exécute `0014_places.sql`. Sans lui, les photos Google et « À proximité » restent éteintes (le site refuse d'appeler Google sans plafond).
+6. Dans Vercel, ajoute les variables puis **Redeploy** (les variables `NEXT_PUBLIC_` sont figées à la construction du site) :
+   - `GOOGLE_MAPS_API_KEY` : la clé serveur ;
+   - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` : la clé navigateur ;
+   - `NEXT_PUBLIC_GOOGLE_MAP_ID` : l'identifiant de carte (facultatif) ;
+   - `GOOGLE_PLACES_DAILY_UNITS` : le budget par voyage et par jour (facultatif, 400 par défaut).
+
 ## En cas de problème
 Commence toujours par la page `/diagnostic` de ton site.
 - « supabaseUrl is required » : une variable manque dans Vercel, ou elle a été ajoutée après le déploiement. Ajoute-la puis redéploie.
@@ -58,3 +81,5 @@ Commence toujours par la page `/diagnostic` de ton site.
 - « Connexion impossible » : l'option anonyme de l'étape 2.3 n'est pas activée.
 - L'IA répond par une erreur : vérifie `GEMINI_API_KEY` et `GEMINI_MODEL` dans Vercel, puis redéploie. Un message « quota » veut dire que la limite gratuite du jour est atteinte : réessaie plus tard.
 - Un participant a changé de téléphone ou vidé son navigateur : sur la page du voyage, depuis un appareil qui a encore l'accès, **Créer un lien de reconnexion**, à ouvrir sur le nouvel appareil.
+- La carte reste en OpenStreetMap alors que la clé Google est renseignée : la clé navigateur est absente ou refusée (référent mal écrit, « Maps JavaScript API » non activée, facturation manquante). Ouvre la console du navigateur (F12) : Google y écrit la raison. Après tout changement de variable `NEXT_PUBLIC_`, redéploie.
+- Les photos restent celles de Wikimedia, ou « À proximité » affiche une erreur : vérifie `GOOGLE_MAPS_API_KEY`, l'activation de « Places API (New) », la facturation, et que `0014_places.sql` a été exécuté. Les journaux de la route `/api/trips/.../places` (Vercel > Logs) donnent le message exact de Google. « Budget Google du jour atteint » : le plafond `GOOGLE_PLACES_DAILY_UNITS` est atteint, réessaie demain ou augmente-le.

@@ -47,11 +47,14 @@ const MESSAGES: Record<string, string> = {
   trop_de_voyages: "Limite de 5 voyages atteinte.",
   recuperation_invalide: "Lien de reconnexion invalide, expiré ou déjà utilisé.",
   deja_membre: "Cet appareil est déjà un autre participant de ce voyage.",
+  proprietaire_ne_peut_pas_quitter: "Le créateur ne peut pas quitter le voyage : il peut le supprimer.",
+  non_membre: "Tu ne fais pas partie de ce voyage.",
 };
 
 // Messages bruts de Postgres, de PostgREST ou du navigateur, que l'on ne montre pas tels quels.
 const DB_MESSAGES: [RegExp, string][] = [
   [/trips_check|end_date >= start_date/i, "La date de retour doit être le même jour ou après la date de départ."],
+  [/could not find the function|PGRST202/i, "Cette action n'est pas encore disponible : la mise à jour de la base de données n'a pas été appliquée."],
   [/trips_name_check/i, "Le nom du voyage doit faire entre 1 et 80 caractères."],
   [/failed to fetch|networkerror|load failed|network request failed/i, "Connexion impossible. Vérifie ton réseau puis réessaie."],
   [/jwt expired|invalid jwt/i, "Ta session a expiré : recharge la page."],

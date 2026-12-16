@@ -2,7 +2,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
-import { Sparkles, Star, CalendarDays, Users, ArrowRight, Heart, Plus, Send } from "lucide-react";
+import { Sparkles, Star, CalendarDays, Users, ArrowRight, Heart, Plus, Send, Clock, Check, Circle, ListChecks } from "lucide-react";
 import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
@@ -10,6 +10,8 @@ import Kirby from "@/components/Kirby";
 import { PlacePhoto } from "@/components/PlaceThumbnail";
 import { photoFor, dateRange } from "@/lib/photos";
 import { PRIORITY_WEIGHT } from "@/lib/activities";
+import { countdownLabel } from "@/lib/dates";
+import { daysBetween, shiftLatestItinerary } from "@/lib/itinerary";
 
 type Trip = {
   id: string; name: string; destination: string; start_date: string | null; end_date: string | null;
@@ -32,6 +34,8 @@ function TripPage() {
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [recovery, setRecovery] = useState("");
+  const [manageOpen, setManageOpen] = useState(false);
+  const [notice, setNotice] = useState("");
   const [stats, setStats] = useState({ acts: 0, located: 0, cities: [] as string[], version: null as null | { version_no: number; created_at: string } });
 
   const load = useCallback(async () => {
@@ -101,13 +105,42 @@ function TripPage() {
     if (error) setError(friendlyError(error.message));
     else load();
   }
-  async function savePlaces(e: React.FormEvent<HTMLFormElement>) {
+  async function saveTrip(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const v = (k: string) => String(f.get(k) ?? "").trim() || null;
-    const { error } = await supabase().from("trips").update({ arrival_place: v("arrival"), departure_place: v("departure") }).eq("id", id);
-    if (error) setError(friendlyError(error.message));
-    else load();
+    const name = v("name"), start = v("start"), end = v("end");
+    setError("");
+    setNotice("");
+    if (!name) return setError("Le nom du voyage est obligatoire.");
+    if (start && end && end < start) return setError("La date de retour doit être le même jour ou après la date de départ.");
+    const oldStart = trip?.start_date ?? null, oldEnd = trip?.end_date ?? null;
+    const { error } = await supabase().from("trips").update({
+      name, destination: v("destination") ?? "Japon", start_date: start, end_date: end,
+      arrival_place: v("arrival"), departure_place: v("departure"),
+    }).eq("id", id);
+    if (error) return setError(friendlyError(error.message));
+    setNotice("Modifications enregistrées.");
+    // Un programme existant garde ses anciens jours : on propose de le décaler si la durée du voyage n'a pas changé.
+    if (stats.version && oldStart && start && start !== oldStart) {
+      const delta = daysBetween(oldStart, start);
+      const sameLength = !!oldEnd && !!end && daysBetween(oldStart, oldEnd) === daysBetween(start, end);
+      if (sameLength && confirm(`Décaler aussi le programme existant de ${Math.abs(delta)} jour${Math.abs(delta) > 1 ? "s" : ""} ${delta > 0 ? "plus tard" : "plus tôt"} ? Une nouvelle version est créée, l'ancienne reste restaurable.`)) {
+        try {
+          await shiftLatestItinerary(id, delta);
+          setNotice("Dates enregistrées, programme décalé (nouvelle version).");
+        } catch (err) {
+          setError("Dates enregistrées, mais le programme n'a pas pu être décalé : " + friendlyError((err as Error).message));
+        }
+      } else {
+        setNotice("Dates enregistrées. Le programme garde ses anciens jours : actualise-le ou régénère-le depuis la page Programme.");
+      }
+    }
+    load();
+  }
+  function openManage() {
+    setManageOpen(true);
+    setTimeout(() => document.getElementById("gerer")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
   async function recoverLink() {
     const { data, error } = await supabase().rpc("create_recovery_link", { p_trip_id: id });
@@ -119,17 +152,31 @@ function TripPage() {
     if (error) setError(friendlyError(error.message));
     else load();
   }
+  async function leave() {
+    if (!confirm("Quitter ce voyage ? Tes votes et tes commentaires seront supprimés ; tes envies restent au groupe.")) return;
+    const { error } = await supabase().rpc("leave_trip", { p_trip_id: id });
+    if (error) setError(friendlyError(error.message));
+    else router.push("/");
+  }
+  async function removeTrip() {
+    if (!confirm(`Supprimer définitivement « ${trip?.name ?? "ce voyage"} » pour tous les participants ? Envies, votes et programmes seront perdus.`)) return;
+    const { error } = await supabase().rpc("delete_trip", { p_trip_id: id });
+    if (error) setError(friendlyError(error.message));
+    else router.push("/");
+  }
   const link = (t: string) => `${location.origin}/join/${t}`;
 
-  const steps: [string, boolean][] = [
-    ["Inviter les autres participants", people.length > 1],
-    ["Indiquer l'arrivée et le départ", !!(trip?.arrival_place && trip?.departure_place)],
-    ["Ajouter des envies", stats.acts > 0],
-    ["Géolocaliser les envies", stats.acts > 0 && stats.located >= stats.acts],
-    ["Générer le programme", !!stats.version],
+  // manage : l'étape se fait dans « Gérer les détails du voyage » (réservé au créateur) ; href : dans une autre page.
+  const steps: { label: string; done: boolean; manage?: boolean; href?: string }[] = [
+    { label: "Inviter les autres participants", done: people.length > 1, manage: true },
+    { label: "Indiquer l'arrivée et le départ", done: !!(trip?.arrival_place && trip?.departure_place), manage: true },
+    { label: "Ajouter des envies", done: stats.acts > 0, href: `/trip/${id}/envies` },
+    { label: "Géolocaliser les envies", done: stats.acts > 0 && stats.located >= stats.acts, href: `/trip/${id}/carte` },
+    { label: "Générer le programme", done: !!stats.version, href: `/trip/${id}/programme` },
   ];
-  const todo = steps.filter((s) => !s[1]);
+  const todo = steps.filter((s) => !s.done);
   const pct = Math.round((100 * (steps.length - todo.length)) / steps.length);
+  const countdown = countdownLabel(trip?.start_date, trip?.end_date);
   const top = [...activities].sort((x, y) => (voteStats[y.id]?.score ?? 0) - (voteStats[x.id]?.score ?? 0)).slice(0, 3);
   if (loaded && !trip && !error) {
     return (
@@ -157,7 +204,9 @@ function TripPage() {
             <div className="mk-trip-body">
               <Image src="/home/trip-cover.jpg" alt="Pagode japonaise sous les cerisiers en fleurs" width={240} height={181} className="mk-trip-cover" />
               <div className="mk-trip-info">
-                <p><CalendarDays size={24} />{dateRange(trip?.start_date, trip?.end_date)}</p>
+                {trip?.name && <p className="mk-trip-name">{trip.name}</p>}
+                <p><CalendarDays size={24} />{dateRange(trip?.start_date, trip?.end_date)}{isOwner && <button type="button" className="mk-edit-link" onClick={openManage}>Modifier</button>}</p>
+                {countdown && <p><Clock size={24} />{countdown}</p>}
                 <p><Users size={24} />{people.length} voyageur{people.length > 1 ? "s" : ""}</p>
                 <Link href={`/trip/${id}/programme`} className="mk-pink-btn">Voir mon programme <ArrowRight size={20} /></Link>
               </div>
@@ -176,7 +225,7 @@ function TripPage() {
                 return (
                   <Link key={a.id} href={`/trip/${id}/envies`} className="mk-wish">
                     <div className="mk-wish-photo">
-                      {photo ? <Image src={photo} alt="" width={180} height={124} /> : <PlacePhoto name={a.name} place={a.place} city={a.city} category={a.category} />}
+                      {photo ? <Image src={photo} alt="" width={180} height={124} /> : <PlacePhoto name={a.name} place={a.place} city={a.city} category={a.category} tripId={id} activityId={a.id} />}
                       <span className="mk-heart"><Heart size={16} fill="currentColor" /></span>
                     </div>
                     <strong>{a.name}</strong>
@@ -189,6 +238,23 @@ function TripPage() {
             {!activities.length && <p className="mt-3 text-sm text-stone-600">Vos plus belles découvertes commenceront ici. Ajoutez votre première envie !</p>}
           </article>
         </section>
+
+        {loaded && todo.length > 0 && (
+          <article className="mk-card mk-steps" aria-labelledby="premiers-pas">
+            <h2 id="premiers-pas"><ListChecks size={30} className="text-[#ffb21f]" /> Premiers pas · {pct} %</h2>
+            <div className="mk-progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Préparation du voyage"><div style={{ width: `${pct}%` }} /></div>
+            <ul>
+              {steps.map((st) => (
+                <li key={st.label} data-done={st.done}>
+                  {st.done ? <Check size={20} aria-label="Fait" /> : <Circle size={20} aria-label="À faire" />}
+                  {st.done || (st.manage && !isOwner) ? <span>{st.label}</span>
+                    : st.manage ? <button type="button" onClick={() => setManageOpen(true)}>{st.label}</button>
+                    : <Link href={st.href!}>{st.label}</Link>}
+                </li>
+              ))}
+            </ul>
+          </article>
+        )}
 
         <form className="mk-chat" onSubmit={(e) => {
           e.preventDefault();
@@ -211,11 +277,17 @@ function TripPage() {
         <Image src="/home/waves.jpg" alt="" width={1536} height={74} className="mk-waves" />
       </div>
       <div className="mk-wrap">
-      <details className="dashboard-management">
+      <details id="gerer" className="dashboard-management" open={manageOpen} onToggle={(e) => setManageOpen(e.currentTarget.open)}>
         <summary>Gérer les détails du voyage et les participants</summary>
         {isOwner ? (
-          <form key={trip?.id} onSubmit={savePlaces} className="card space-y-2 border border-stone-300 p-4 text-sm">
-            <h2 className="font-medium">Arrivée et départ</h2>
+          <form key={trip?.id} onSubmit={saveTrip} className="card space-y-2 border border-stone-300 p-4 text-sm">
+            <h2 className="font-medium">Détails du voyage</h2>
+            <input name="name" required maxLength={80} defaultValue={trip?.name ?? ""} placeholder="Nom du voyage" aria-label="Nom du voyage" className={input} />
+            <input name="destination" defaultValue={trip?.destination ?? "Japon"} placeholder="Destination" aria-label="Destination" className={input} />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="min-w-0 text-stone-500">Départ<input name="start" type="date" required defaultValue={trip?.start_date ?? ""} className={input} /></label>
+              <label className="min-w-0 text-stone-500">Retour<input name="end" type="date" required defaultValue={trip?.end_date ?? ""} className={input} /></label>
+            </div>
             <input name="arrival" maxLength={120} defaultValue={trip?.arrival_place ?? ""} placeholder="Arrivée (ex. Tokyo Narita)" className={input} />
             <input name="departure" maxLength={120} defaultValue={trip?.departure_place ?? ""} placeholder="Départ (ex. Osaka Kansai)" className={input} />
             <button className={button}>Enregistrer</button>
@@ -228,7 +300,7 @@ function TripPage() {
           <div className="h-2.5 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-red-800" style={{ width: `${pct}%` }} /></div>
           <p>{stats.acts} envie(s) proposée(s){stats.cities.length > 0 && ` · ${stats.cities.join(", ")}`}</p>
           {stats.version && <p>Programme : version {stats.version.version_no}, générée le {new Date(stats.version.created_at).toLocaleDateString("fr-FR")}</p>}
-          {todo.length > 0 && <p>Prochaines étapes : {todo.map((s) => s[0]).join(" · ")}</p>}
+          {todo.length > 0 && <p>Prochaines étapes : {todo.map((s) => s.label).join(" · ")}</p>}
         </section>
         <section className="space-y-2">
           <h2 className="font-medium">Participants ({people.length})</h2>
@@ -240,7 +312,14 @@ function TripPage() {
           <button className={button} onClick={invite}>Créer un lien (valable 72 h)</button>
         </section>}
         <section className="space-y-2 text-sm"><h2 className="font-medium">Changer d&apos;appareil</h2><button className="underline" onClick={recoverLink}>Créer un lien de reconnexion (24 h, usage unique)</button>{recovery && <><code className="block break-all">{location.origin}/recover/{recovery}</code><p>Ouvre ce lien sur l&apos;autre appareil : ton identité y sera transférée et l&apos;appareil actuel la perdra.</p></>}</section>
+        <section className="space-y-2 text-sm">
+          <h2 className="font-medium">{isOwner ? "Supprimer le voyage" : "Quitter le voyage"}</h2>
+          {isOwner
+            ? <button className="underline text-red-700" onClick={removeTrip}>Supprimer ce voyage pour tous les participants</button>
+            : <button className="underline text-red-700" onClick={leave}>Quitter ce voyage</button>}
+        </section>
       </details>
+      {notice && <p role="status" className="px-4 text-sm">{notice}</p>}
       {error && <p role="alert" className="px-4 text-red-700">{error}</p>}
       </div>
     </main>
