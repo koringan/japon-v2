@@ -8,6 +8,8 @@ import type { Map as MLMap, Marker, GeoJSONSource } from "maplibre-gl";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import { CATEGORIES, STATUSES, label } from "@/lib/activities";
 import { mapsSearchUrl } from "@/lib/maps";
+import PageHero from "@/components/PageHero";
+import PageFooterArt from "@/components/PageFooterArt";
 
 type Person = { id: string; display_name: string; color: string };
 type Activity = { id: string; author_id: string; name: string; city: string | null; place: string | null; category: string; status: string };
@@ -205,9 +207,10 @@ function Carte() {
   ];
 
   return (
-    <main className="scrapbook-page scrapbook-map mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-      <Link href={`/trip/${id}`} className="text-sm underline">Retour au voyage</Link>
-      <div className="flex items-center justify-between gap-3"><div><p className="hand mb-1 text-lg text-red-800">場所 · Les lieux du voyage</p><h1 className="trip-page-title">Carte</h1></div><span aria-hidden className="hidden text-4xl text-red-800/30 sm:block">鳥居</span></div>
+    <>
+    <PageHero title="Carte" subtitle={placed.length ? `${placed.length} lieu${placed.length > 1 ? "x" : ""} sur la carte` : "Repérez vos envies sur la carte"} />
+    <main className="scrapbook-page scrapbook-map mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+      <Link href={`/trip/${id}`} className="mk-back">← Retour au voyage</Link>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {filters.map(([k, name, opts]) => (
           <select key={k} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={input} aria-label={name}>
@@ -237,7 +240,7 @@ function Carte() {
         {placed.map((a) => {
           const l = locOf(a.id)!;
           return (
-            <li key={a.id} className="space-y-1 rounded border border-stone-300 p-3 text-sm">
+            <li key={a.id} className="space-y-1 text-sm">
               <p className="font-medium">{a.name}</p>
               {l.label && <p className="opacity-70">{l.label}</p>}
               <p>
@@ -256,6 +259,8 @@ function Carte() {
       {missing.length > 0 && <p className="text-sm">Position non disponible : {missing.map((a) => a.name).join(", ")}</p>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
     </main>
+    <PageFooterArt />
+    </>
   );
 }
 

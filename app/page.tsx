@@ -4,10 +4,9 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import Kirby from "@/components/Kirby";
-import Waves from "@/components/Waves";
+import PageHero from "@/components/PageHero";
+import PageFooterArt from "@/components/PageFooterArt";
 
-// [position %, délai s, taille px, durée s]
-const PETALS = [[6, 0, 12, 14], [18, 4, 9, 17], [31, 2, 14, 15], [47, 7, 10, 18], [60, 1, 13, 16], [72, 5, 9, 14], [84, 3, 12, 19], [93, 8, 10, 15]];
 const KANJI = ["一", "二", "三"];
 
 type Trip = { id: string; name: string; start_date: string | null; end_date: string | null };
@@ -65,45 +64,16 @@ export default function Home() {
   }
 
   return (
-    <main>
-      <section className="seigaiha relative overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          {PETALS.map(([left, delay, size, dur]) => (
-            <span key={left} className="petal" style={{ left: `${left}%`, width: size, height: size, animationDelay: `${delay}s`, animationDuration: `${dur}s` }} />
-          ))}
-        </div>
-        <div className="mx-auto grid max-w-5xl items-center gap-10 px-6 py-14 sm:py-20 md:grid-cols-[1.15fr_1fr]">
-          <div className="rise">
-            <p className="mb-3 text-sm font-medium tracking-[0.18em] text-red-800">VOYAGER À PLUSIEURS, SANS PRISE DE TÊTE</p>
-            <h1 className="text-4xl sm:text-5xl">Préparez ensemble votre voyage au Japon</h1>
-            <p className="mt-5 max-w-md text-lg text-stone-700">
-              Chacun propose ses envies, l’IA compose un programme équilibré, la carte et les trajets à pied font le reste.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a href="#creer" className={button}>Créer un voyage</a>
-              <a href="#comment" className="btn-ghost">Comment ça marche</a>
-            </div>
-            <p className="mt-4 text-sm text-stone-500">Gratuit, sans compte : les proches rejoignent avec un simple lien.</p>
-          </div>
-          <aside aria-label="Exemple de journée" className="card rise rise-2 relative border border-stone-300 p-6">
-            <Kirby outfit="traveler" className="float absolute -top-14 right-4 w-24" />
-            <p className="text-xs font-medium tracking-[0.18em] text-stone-500">EXEMPLE · JOUR 2 · KYOTO</p>
-            <ul className="mt-4 divide-y divide-stone-300 text-sm">
-              {[["Matin", "Fushimi Inari", "2 h"], ["Midi", "Déjeuner au marché de Nishiki", "1 h"], ["Après-midi", "Quartier de Gion", "3 h"], ["Soirée", "Dîner à Pontocho", "2 h"]].map(([slot, what, d]) => (
-                <li key={slot} className="flex items-baseline gap-4 py-2.5">
-                  <span className="w-20 shrink-0 font-medium text-red-800">{slot}</span>
-                  <span className="flex-1">{what}</span>
-                  <span className="text-stone-500">{d}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-stone-500">Illustration d’une journée générée.</p>
-          </aside>
-        </div>
-        <Waves back="fill-sakura-300/40" front="fill-stone-50" className="-mb-px" />
-      </section>
+    <div className="trip-layout">
+      <PageHero full title="Préparez ensemble votre voyage au Japon" subtitle="Organisez vos envies, l’IA compose le programme" />
+    <main className="mk-landing">
+      <div className="mk-cta">
+        <a href="#creer" className={button}>Créer un voyage</a>
+        <a href="#comment" className="btn-ghost">Comment ça marche</a>
+        <small>Gratuit, sans compte : les proches rejoignent avec un simple lien.</small>
+      </div>
 
-      <section id="comment" className="mx-auto max-w-5xl scroll-mt-20 px-6 pt-16">
+      <section id="comment" className="mx-auto max-w-5xl scroll-mt-20 px-6 pt-14">
         <h2 className="wave-title text-3xl">Comment ça marche</h2>
         <ol className="mt-8 grid gap-6 md:grid-cols-3">
           {STEPS.map(([n, title, text], i) => (
@@ -115,9 +85,23 @@ export default function Home() {
             </li>
           ))}
         </ol>
+        <aside aria-label="Exemple de journée" className="card relative mx-auto mt-16 max-w-xl p-6">
+          <Kirby outfit="traveler" className="float absolute -top-14 right-4 w-24" />
+          <p className="text-xs font-medium tracking-[0.18em] text-stone-500">EXEMPLE · JOUR 2 · KYOTO</p>
+          <ul className="mt-4 divide-y divide-stone-300 text-sm">
+            {[["Matin", "Fushimi Inari", "2 h"], ["Midi", "Déjeuner au marché de Nishiki", "1 h"], ["Après-midi", "Quartier de Gion", "3 h"], ["Soirée", "Dîner à Pontocho", "2 h"]].map(([slot, what, d]) => (
+              <li key={slot} className="flex items-baseline gap-4 py-2.5">
+                <span className="w-20 shrink-0 font-medium text-red-800">{slot}</span>
+                <span className="flex-1">{what}</span>
+                <span className="text-stone-500">{d}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-stone-500">Illustration d’une journée générée.</p>
+        </aside>
         <div className="mt-14 grid gap-4 sm:grid-cols-2">
           {FEATURES.map(([title, text]) => (
-            <div key={title} className="card border border-stone-300 p-5">
+            <div key={title} className="card p-5">
               <h3 className="text-lg">{title}</h3>
               <p className="mt-1 text-sm text-stone-700">{text}</p>
             </div>
@@ -156,5 +140,7 @@ export default function Home() {
         </div>
       </section>
     </main>
+      <PageFooterArt />
+    </div>
   );
 }

@@ -5,6 +5,8 @@ import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import DayCard from "@/components/DayCard";
+import PageHero from "@/components/PageHero";
+import PageFooterArt from "@/components/PageFooterArt";
 
 const SLOTS = [["matin", "Matin"], ["midi", "Midi"], ["apres_midi", "Après-midi"], ["soir", "Soirée"]] as const;
 
@@ -225,9 +227,10 @@ function Programme() {
   const removed = onlyA.filter((a) => !onlyB.some((b) => b.title === a.title));
 
   return (
-    <main className="scrapbook-page scrapbook-programme mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-      <Link href={`/trip/${id}`} className="text-sm underline">Retour au voyage</Link>
-      <div className="flex items-center justify-between gap-3"><div><p className="hand mb-1 text-lg text-red-800">旅のしおり · Carnet de route</p><h1 className="trip-page-title">Programme</h1></div></div>
+    <>
+    <PageHero title="Programme" subtitle={current ? `Version ${current.version_no} · ${days.length} jour${days.length > 1 ? "s" : ""}` : "Votre voyage, jour après jour"} />
+    <main className="scrapbook-page scrapbook-programme mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <Link href={`/trip/${id}`} className="mk-back">← Retour au voyage</Link>
       <section className="trip-panel space-y-3 p-4 sm:p-5">
         <textarea value={constraints} onChange={(e) => setConstraints(e.target.value)} className={input}
           placeholder="Contraintes pour l'IA (ex. : Tokyo du 3 au 7 puis Kyoto, rythme tranquille, pas de réveil avant 9 h)" />
@@ -316,6 +319,8 @@ function Programme() {
         </>
       )}
     </main>
+    <PageFooterArt />
+    </>
   );
 }
 

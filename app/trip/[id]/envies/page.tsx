@@ -8,6 +8,8 @@ import { CATEGORIES, PRIORITIES, STATUSES, label } from "@/lib/activities";
 import Kirby from "@/components/Kirby";
 import PlaceThumbnail from "@/components/PlaceThumbnail";
 import AssistantPanel from "@/components/AssistantPanel";
+import PageHero from "@/components/PageHero";
+import PageFooterArt from "@/components/PageFooterArt";
 import { mapsSearchUrl } from "@/lib/maps";
 
 type Person = { id: string; user_id: string; display_name: string; color: string; role: string };
@@ -165,9 +167,10 @@ function Envies() {
   }
 
   return (
-    <main className="scrapbook-page scrapbook-wishes mx-auto w-full max-w-7xl space-y-6 px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-      <Link href={`/trip/${id}`} className="text-sm underline">Retour au voyage</Link>
-      <div className="flex items-center justify-between gap-3"><div><p className="hand mb-1 text-lg text-red-800">旅のアイデア · Carnet d’idées</p><h1 className="trip-page-title">Nos envies <span className="font-sans text-base font-medium text-stone-500">({activities.length})</span></h1></div><Kirby outfit="heart" className="hidden w-16 sm:block" /></div>
+    <>
+    <PageHero title="Nos envies" subtitle={activities.length === 0 ? "Ajoutez la première idée du voyage !" : `${activities.length} idée${activities.length > 1 ? "s" : ""} à découvrir ensemble`} />
+    <main className="scrapbook-page scrapbook-wishes mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <Link href={`/trip/${id}`} className="mk-back">← Retour au voyage</Link>
       <AssistantPanel tripId={id} onDraft={openDraft} onChanged={load} initialText={ask} />
       {importNote && <p className="text-sm">{importNote}</p>}
       {adding ? (
@@ -217,7 +220,7 @@ function Envies() {
                 <div className="mt-auto flex flex-wrap gap-2 border-t border-stone-200 pt-3">
                   {PRIORITIES.map(([k, l]) => (
                     <button key={k} onClick={() => vote(a.id, k)} aria-pressed={myVote === k}
-                      className={`rounded-full border px-3 py-1 text-sm ${myVote === k ? "border-red-800 bg-red-800 text-white" : "border-stone-300"}`}>
+                      className={`rounded-full border px-3 py-1 text-sm font-medium ${myVote === k ? "border-red-800 bg-red-800 text-white" : "border-[#f3dad5] bg-white hover:bg-[#fff3f6]"}`}>
                       {l}
                     </button>
                   ))}
@@ -259,6 +262,8 @@ function Envies() {
       </div>
       {error && <p role="alert" className="text-red-700">{error}</p>}
     </main>
+    <PageFooterArt />
+    </>
   );
 }
 
