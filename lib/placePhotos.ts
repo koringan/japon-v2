@@ -2,12 +2,10 @@
 // Les réponses ne sont gardées qu'en mémoire de la page (jamais dans localStorage ni en base) : Google n'autorise pas à
 // conserver ses photos ni leurs adresses, qui expirent. Recharger la page redemande donc les photos visibles.
 import { supabase } from "@/lib/supabase";
+import type { NearbyKind, NearbyReply } from "@/lib/nearby";
 
 export type GoogleAuthor = { name: string; uri: string | null };
 export type GooglePhoto = { uri: string; authors: GoogleAuthor[]; mapsUri: string };
-export type NearbyPlace = { id: string; name: string; type: string | null; rating: number; reviews: number; price: string | null; distance_m: number; mapsUri: string };
-export type NearbyKind = "restaurant" | "cafe" | "sight" | "bar";
-export type NearbyReply = { enabled: boolean; reason?: string; message?: string; places?: NearbyPlace[]; radius?: number; around?: string };
 type PhotosReply = { enabled: boolean; limited?: boolean; reason?: string; photos?: Record<string, GooglePhoto | null> };
 
 async function post<T>(tripId: string, body: unknown): Promise<T> {

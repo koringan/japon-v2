@@ -49,9 +49,9 @@ Si tu changes une variable dans Vercel, relance un déploiement (**Deployments**
 Sur ton ordinateur, avec Node.js installé : copie `.env.example` en `.env.local`, remplis les valeurs, puis dans le dossier : `npm install` et `npm run test:smoke`. Tu dois lire « Tout est OK ». Ensuite, supprime le voyage « TEST automatique » dans Supabase (**Table Editor** > `trips`).
 
 ## 9. Photos Google, « À proximité » et carte Google (optionnel, payant au-delà des quotas gratuits)
-Sans cette étape, le site marche comme avant : photos Wikimedia Commons, carte OpenStreetMap, et l'onglet **À proximité** indique qu'il n'est pas activé. Avec elle :
+Sans cette étape, le site marche déjà : photos Wikimedia Commons, carte OpenStreetMap, et le bloc **À proximité** de chaque envie (restaurants, cafés, lieux à voir, bars autour de son adresse) alimenté gratuitement par OpenStreetMap, sans clé ni compte. Ce bloc n'a ni notes ni avis (OpenStreetMap n'en a pas) : chaque lieu a un lien « Avis » qui ouvre sa fiche dans Google Maps. Avec les clés Google :
 - les envies, le programme et l'accueil affichent la **photo Google Maps** du lieu (Wikimedia reste le repli) ;
-- l'onglet **À proximité** (dans « Mes envies ») liste les restaurants, cafés, lieux à voir et bars bien notés (4,0 et plus, au moins 30 avis) autour d'une envie placée sur la carte ;
+- « À proximité » passe aux données Google : notes, nombre d'avis, niveau de prix, seulement les lieux notés 4,0 et plus avec au moins 30 avis (et retombe sur OpenStreetMap si le budget du jour est atteint ou si Google refuse la clé) ;
 - la page **Carte** utilise Google Maps (si Google refuse la clé, le site rebascule seul sur OpenStreetMap).
 
 **Coût.** D'après la [grille tarifaire Google Maps Platform](https://developers.google.com/maps/billing/pricing) (consultée le 16/12/2026), chaque mois : 10 000 chargements de carte gratuits puis 7 $ les 1 000 ; 1 000 photos gratuites puis 7 $ les 1 000 ; 1 000 recherches « À proximité » gratuites puis 35 $ les 1 000. La recherche du lieu et la liste des photos d'un lieu ne sont pas facturées. Google précise que ces crédits gratuits vont évoluer (sans date) : recontrôle la grille avant de t'y fier. Google Cloud demande en pratique un compte de facturation avec carte bancaire pour créer des clés Maps Platform (à confirmer à la création du projet).

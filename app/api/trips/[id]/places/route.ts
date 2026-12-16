@@ -2,9 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { respond, tripContext, HttpError, sha } from "@/lib/server/context";
 import { countryCodeFor } from "@/lib/country";
 import {
-  GoogleError, dailyUnits, findPlaceId, firstPhoto, isNearbyKind, nearby, photoUri, placeUrl, placesEnabled,
+  GoogleError, dailyUnits, findPlaceId, firstPhoto, nearby, photoUri, placeUrl, placesEnabled,
   type Author,
 } from "@/lib/server/places";
+import { OsmError, osmNearby } from "@/lib/server/osmNearby";
+import { isNearbyKind, type NearbyReply } from "@/lib/nearby";
 
 export const maxDuration = 30;
 
@@ -53,17 +55,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   return respond(async () => {
     const { sb } = await tripContext(req, id);
-    if (!placesEnabled()) return { enabled: false };
     const body = await req.json().catch(() => ({}));
+    // « À proximité » marche sans clé Google (OpenStreetMap) ; les photos Google, non.
+    if (body.action === "nearby") return await nearbyPlaces(sb, id, body);
+    if (body.action !== "photos") throw new HttpError(400, "Action inconnue.");
+    if (!placesEnabled()) return { enabled: false };
     const { data: trip } = await sb.from("trips").select("destination").eq("id", id).maybeSingle();
-    const region = countryCodeFor(trip?.destination);
     try {
-      if (body.action === "photos") return await photos(sb, id, body.ids, trip?.destination ?? null, region);
-      if (body.action === "nearby") return await nearbyPlaces(sb, id, body, region);
+      return await photos(sb, id, body.ids, trip?.destination ?? null, countryCodeFor(trip?.destination));
     } catch (e) {
       return failure(e);
     }
-    throw new HttpError(400, "Action inconnue.");
   });
 }
 
@@ -133,19 +135,43 @@ async function photos(sb: SupabaseClient, tripId: string, rawIds: unknown, desti
   return { enabled: true, limited, photos: result };
 }
 
-async function nearbyPlaces(sb: SupabaseClient, tripId: string, body: { activityId?: unknown; radius?: unknown; kind?: unknown }, region?: string) {
+async function nearbyPlaces(sb: SupabaseClient, tripId: string, body: { activityId?: unknown; radius?: unknown; kind?: unknown }): Promise<NearbyReply> {
   if (typeof body.activityId !== "string" || !UUID.test(body.activityId)) throw new HttpError(400, "Envie inconnue.");
   if (!isNearbyKind(body.kind)) throw new HttpError(400, "Type de lieu inconnu.");
-  const radius = typeof body.radius === "number" && Number.isFinite(body.radius) ? Math.min(5000, Math.max(200, Math.round(body.radius))) : 1000;
+  const kind = body.kind;
+  const radius = typeof body.radius === "number" && Number.isFinite(body.radius) ? Math.min(5000, Math.max(200, Math.round(body.radius))) : 500;
   const [act, loc] = await Promise.all([
     sb.from("activities").select("id,name").eq("trip_id", tripId).eq("id", body.activityId).maybeSingle(),
     sb.from("locations").select("lat,lon").eq("trip_id", tripId).eq("activity_id", body.activityId).maybeSingle(),
   ]);
   if (!act.data) throw new HttpError(404, "Envie introuvable.");
   if (!loc.data) throw new HttpError(409, "Cette envie n'a pas encore de position : géolocalise-la depuis la carte.");
-  const granted = await reserve(sb, tripId, NEARBY_UNITS);
-  if (granted === "migration") return { enabled: true, reason: "migration", message: "Applique la migration 0014 dans Supabase pour activer « À proximité »." };
-  if (granted < NEARBY_UNITS) return { enabled: true, reason: "limited", message: "Budget Google du jour atteint pour ce voyage. Réessaie demain." };
-  const places = await nearby({ lat: loc.data.lat as number, lon: loc.data.lon as number, radius, kind: body.kind, region });
-  return { enabled: true, places, radius, around: act.data.name as string };
+  const at = { lat: loc.data.lat as number, lon: loc.data.lon as number };
+
+  // Avec une clé Google (payante) : notes et avis. Si Google ne peut pas répondre (budget du jour, clé refusée, panne),
+  // la liste vient d'OpenStreetMap plutôt que d'une erreur.
+  let note: string | undefined;
+  if (placesEnabled()) {
+    try {
+      const granted = await reserve(sb, tripId, NEARBY_UNITS);
+      if (granted === "migration") note = "Migration 0014 non appliquée : liste OpenStreetMap à la place.";
+      else if (granted < NEARBY_UNITS) note = "Budget Google du jour atteint : liste OpenStreetMap à la place.";
+      else {
+        const { data: trip } = await sb.from("trips").select("destination").eq("id", tripId).maybeSingle();
+        const places = await nearby({ ...at, radius, kind, region: countryCodeFor(trip?.destination) });
+        return { source: "google", places, radius };
+      }
+    } catch (e) {
+      if (!(e instanceof GoogleError || e instanceof HttpError)) throw e;
+      console.error("google places (nearby):", e.message);
+      note = "Google ne répond pas : liste OpenStreetMap à la place.";
+    }
+  }
+  try {
+    return { source: "osm", places: await osmNearby({ ...at, radius, kind }), radius, ...(note ? { note } : {}) };
+  } catch (e) {
+    if (!(e instanceof OsmError)) throw e;
+    console.error("overpass:", e.message);
+    throw new HttpError(503, "OpenStreetMap ne répond pas pour l'instant. Réessaie dans un moment.");
+  }
 }
