@@ -1155,3 +1155,4 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 .mk-steps li[data-done="true"] { color: #6a6f8c; text-decoration: line-through; }
 .mk-steps li[data-done="true"] svg { color: #2f8f5b; }
 .mk-steps a, .mk-steps button { text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+.mk-trip-info .mk-edit-link { margin-left: 4px; font-size: .75em; color: #6a6f8c; text-decoration: underline; text-underline-offset: 3px; }

@@ -11,6 +11,7 @@ import { PlacePhoto } from "@/components/PlaceThumbnail";
 import { photoFor, dateRange } from "@/lib/photos";
 import { PRIORITY_WEIGHT } from "@/lib/activities";
 import { countdownLabel } from "@/lib/dates";
+import { daysBetween, shiftLatestItinerary } from "@/lib/itinerary";
 
 type Trip = {
   id: string; name: string; destination: string; start_date: string | null; end_date: string | null;
@@ -34,6 +35,7 @@ function TripPage() {
   const [loaded, setLoaded] = useState(false);
   const [recovery, setRecovery] = useState("");
   const [manageOpen, setManageOpen] = useState(false);
+  const [notice, setNotice] = useState("");
   const [stats, setStats] = useState({ acts: 0, located: 0, cities: [] as string[], version: null as null | { version_no: number; created_at: string } });
 
   const load = useCallback(async () => {
@@ -103,13 +105,42 @@ function TripPage() {
     if (error) setError(friendlyError(error.message));
     else load();
   }
-  async function savePlaces(e: React.FormEvent<HTMLFormElement>) {
+  async function saveTrip(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const v = (k: string) => String(f.get(k) ?? "").trim() || null;
-    const { error } = await supabase().from("trips").update({ arrival_place: v("arrival"), departure_place: v("departure") }).eq("id", id);
-    if (error) setError(friendlyError(error.message));
-    else load();
+    const name = v("name"), start = v("start"), end = v("end");
+    setError("");
+    setNotice("");
+    if (!name) return setError("Le nom du voyage est obligatoire.");
+    if (start && end && end < start) return setError("La date de retour doit être le même jour ou après la date de départ.");
+    const oldStart = trip?.start_date ?? null, oldEnd = trip?.end_date ?? null;
+    const { error } = await supabase().from("trips").update({
+      name, destination: v("destination") ?? "Japon", start_date: start, end_date: end,
+      arrival_place: v("arrival"), departure_place: v("departure"),
+    }).eq("id", id);
+    if (error) return setError(friendlyError(error.message));
+    setNotice("Modifications enregistrées.");
+    // Un programme existant garde ses anciens jours : on propose de le décaler si la durée du voyage n'a pas changé.
+    if (stats.version && oldStart && start && start !== oldStart) {
+      const delta = daysBetween(oldStart, start);
+      const sameLength = !!oldEnd && !!end && daysBetween(oldStart, oldEnd) === daysBetween(start, end);
+      if (sameLength && confirm(`Décaler aussi le programme existant de ${Math.abs(delta)} jour${Math.abs(delta) > 1 ? "s" : ""} ${delta > 0 ? "plus tard" : "plus tôt"} ? Une nouvelle version est créée, l'ancienne reste restaurable.`)) {
+        try {
+          await shiftLatestItinerary(id, delta);
+          setNotice("Dates enregistrées, programme décalé (nouvelle version).");
+        } catch (err) {
+          setError("Dates enregistrées, mais le programme n'a pas pu être décalé : " + friendlyError((err as Error).message));
+        }
+      } else {
+        setNotice("Dates enregistrées. Le programme garde ses anciens jours : actualise-le ou régénère-le depuis la page Programme.");
+      }
+    }
+    load();
+  }
+  function openManage() {
+    setManageOpen(true);
+    setTimeout(() => document.getElementById("gerer")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
   async function recoverLink() {
     const { data, error } = await supabase().rpc("create_recovery_link", { p_trip_id: id });
@@ -174,7 +205,7 @@ function TripPage() {
               <Image src="/home/trip-cover.jpg" alt="Pagode japonaise sous les cerisiers en fleurs" width={240} height={181} className="mk-trip-cover" />
               <div className="mk-trip-info">
                 {trip?.name && <p className="mk-trip-name">{trip.name}</p>}
-                <p><CalendarDays size={24} />{dateRange(trip?.start_date, trip?.end_date)}</p>
+                <p><CalendarDays size={24} />{dateRange(trip?.start_date, trip?.end_date)}{isOwner && <button type="button" className="mk-edit-link" onClick={openManage}>Modifier</button>}</p>
                 {countdown && <p><Clock size={24} />{countdown}</p>}
                 <p><Users size={24} />{people.length} voyageur{people.length > 1 ? "s" : ""}</p>
                 <Link href={`/trip/${id}/programme`} className="mk-pink-btn">Voir mon programme <ArrowRight size={20} /></Link>
@@ -246,11 +277,17 @@ function TripPage() {
         <Image src="/home/waves.jpg" alt="" width={1536} height={74} className="mk-waves" />
       </div>
       <div className="mk-wrap">
-      <details className="dashboard-management" open={manageOpen} onToggle={(e) => setManageOpen(e.currentTarget.open)}>
+      <details id="gerer" className="dashboard-management" open={manageOpen} onToggle={(e) => setManageOpen(e.currentTarget.open)}>
         <summary>Gérer les détails du voyage et les participants</summary>
         {isOwner ? (
-          <form key={trip?.id} onSubmit={savePlaces} className="card space-y-2 border border-stone-300 p-4 text-sm">
-            <h2 className="font-medium">Arrivée et départ</h2>
+          <form key={trip?.id} onSubmit={saveTrip} className="card space-y-2 border border-stone-300 p-4 text-sm">
+            <h2 className="font-medium">Détails du voyage</h2>
+            <input name="name" required maxLength={80} defaultValue={trip?.name ?? ""} placeholder="Nom du voyage" aria-label="Nom du voyage" className={input} />
+            <input name="destination" defaultValue={trip?.destination ?? "Japon"} placeholder="Destination" aria-label="Destination" className={input} />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="min-w-0 text-stone-500">Départ<input name="start" type="date" required defaultValue={trip?.start_date ?? ""} className={input} /></label>
+              <label className="min-w-0 text-stone-500">Retour<input name="end" type="date" required defaultValue={trip?.end_date ?? ""} className={input} /></label>
+            </div>
             <input name="arrival" maxLength={120} defaultValue={trip?.arrival_place ?? ""} placeholder="Arrivée (ex. Tokyo Narita)" className={input} />
             <input name="departure" maxLength={120} defaultValue={trip?.departure_place ?? ""} placeholder="Départ (ex. Osaka Kansai)" className={input} />
             <button className={button}>Enregistrer</button>
@@ -282,6 +319,7 @@ function TripPage() {
             : <button className="underline text-red-700" onClick={leave}>Quitter ce voyage</button>}
         </section>
       </details>
+      {notice && <p role="status" className="px-4 text-sm">{notice}</p>}
       {error && <p role="alert" className="px-4 text-red-700">{error}</p>}
       </div>
     </main>
