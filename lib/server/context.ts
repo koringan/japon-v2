@@ -43,6 +43,18 @@ export async function quota(sb: SupabaseClient, tripId: string, kind: string, ma
   }
 }
 
+// Rend la réservation de quota quand l'appel échoue avant d'avoir produit un résultat (503 Gemini, timeout…).
+// Si la migration 0010 n'est pas appliquée, l'échec est seulement journalisé : le comportement reste celui d'avant.
+export async function withRefund<T>(sb: SupabaseClient, tripId: string, kind: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    const { error } = await sb.rpc("refund_ai_quota", { p_trip_id: tripId, p_kind: kind });
+    if (error) console.warn("refund_ai_quota:", error.message);
+    throw e;
+  }
+}
+
 export async function logAi(sb: SupabaseClient, row: { trip_id: string; participant_id: string; kind: string; input_hash: string; request?: unknown; response?: unknown }) {
   const { error } = await sb.from("ai_history").insert(row);
   if (error) console.error("ai_history:", error.message);

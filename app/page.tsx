@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
+import { supabase, currentSession, ensureSession, friendlyError, input, button } from "@/lib/supabase";
+import { dateRange } from "@/lib/photos";
 import Kirby from "@/components/Kirby";
 import PageHero from "@/components/PageHero";
 import PageFooterArt from "@/components/PageFooterArt";
@@ -32,7 +33,8 @@ export default function Home() {
 
   useEffect(() => {
     (async () => {
-      await ensureSession();
+      // Pas de session = aucun voyage à lister : on n'en crée une qu'au moment de créer un voyage.
+      if (!(await currentSession())) return;
       const { data, error } = await supabase()
         .from("trips").select("id,name,start_date,end_date").order("created_at", { ascending: false });
       if (error) setError(friendlyError(error.message));
@@ -43,24 +45,38 @@ export default function Home() {
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    setBusy(true);
-    setError("");
-    const { data, error } = await supabase().rpc("create_trip", {
-      p_name: f.get("name"),
-      p_destination: f.get("destination"),
-      p_start: f.get("start") || null,
-      p_end: f.get("end") || null,
-      p_display_name: f.get("me"),
-    });
-    if (error) {
-      setBusy(false);
-      return setError(friendlyError(error.message));
-    }
     const place = (k: string) => String(f.get(k) ?? "").trim() || null;
-    if (place("arrival") || place("departure")) {
-      await supabase().from("trips").update({ arrival_place: place("arrival"), departure_place: place("departure") }).eq("id", data);
+    const start = String(f.get("start") ?? ""), end = String(f.get("end") ?? "");
+    setError("");
+    if (start && end && end < start) return setError("La date de retour doit être le même jour ou après la date de départ.");
+    setBusy(true);
+    try {
+      await ensureSession();
+      const base = {
+        p_name: f.get("name"),
+        p_destination: f.get("destination"),
+        p_start: start || null,
+        p_end: end || null,
+        p_display_name: f.get("me"),
+      };
+      let { data, error } = await supabase().rpc("create_trip", { ...base, p_arrival: place("arrival"), p_departure: place("departure") });
+      if (error && /PGRST202|could not find the function/i.test(`${error.code ?? ""} ${error.message}`)) {
+        // Migration 0012 pas encore appliquée : ancienne fonction (5 paramètres), puis mise à jour de l'arrivée et du départ.
+        ({ data, error } = await supabase().rpc("create_trip", base));
+        if (!error && (place("arrival") || place("departure"))) {
+          const upd = await supabase().from("trips").update({ arrival_place: place("arrival"), departure_place: place("departure") }).eq("id", data);
+          if (upd.error) console.warn("Arrivée et départ non enregistrés :", upd.error.message); // renseignables ensuite depuis la page du voyage
+        }
+      }
+      if (error) {
+        setBusy(false);
+        return setError(friendlyError(error.message));
+      }
+      router.push(`/trip/${data}`);
+    } catch (err) {
+      setBusy(false);
+      setError(friendlyError((err as Error).message));
     }
-    router.push(`/trip/${data}`);
   }
 
   return (
@@ -118,14 +134,14 @@ export default function Home() {
               {trips.map((t) => (
                 <Link key={t.id} href={`/trip/${t.id}`} className="trip-card lift block p-4">
                   <span className="font-medium">{t.name}</span>
-                  {t.start_date && <span className="ml-2 text-sm text-stone-500">{t.start_date} au {t.end_date ?? "?"}</span>}
+                  {t.start_date && <span className="ml-2 text-sm text-stone-500">{dateRange(t.start_date, t.end_date)}</span>}
                 </Link>
               ))}
             </div>
           )}
           <form onSubmit={create} className="trip-panel space-y-3 p-5 sm:p-6">
             <h3 className="text-lg">Créer un voyage</h3>
-            <input name="name" required placeholder="Nom du voyage" aria-label="Nom du voyage" className={input} />
+            <input name="name" required maxLength={80} placeholder="Nom du voyage" aria-label="Nom du voyage" className={input} />
             <input name="destination" defaultValue="Japon" placeholder="Destination" aria-label="Destination" className={input} />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="min-w-0 text-sm text-stone-500">Départ<input name="start" type="date" required className={input} /></label>

@@ -115,19 +115,31 @@ function Programme() {
   }, [selected]);
 
   useEffect(() => {
-    const pairs = days.flatMap((d) => pairsOf(items.filter((i) => i.day_id === d.id))).slice(0, 40);
-    if (pairs.length === 0) return;
+    const all = days.flatMap((d) => pairsOf(items.filter((i) => i.day_id === d.id))).slice(0, 200);
+    if (all.length === 0) return;
+    let active = true;
     (async () => {
       const { data } = await supabase().auth.getSession();
-      const res = await fetch(`/api/trips/${id}/travel`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}` },
-        body: JSON.stringify({ pairs: pairs.map((p) => ({ from: p.from.activity_id, to: p.to.activity_id })) }),
-      });
-      if (!res.ok) return;
-      const out = await res.json();
-      setLegs(Object.fromEntries((out.legs as Leg[]).map((l) => [`${l.from}>${l.to}`, l])));
+      const acc: Record<string, Leg> = {};
+      const keyOf = (p: { from: { activity_id: string | null }; to: { activity_id: string | null } }) => `${p.from.activity_id}>${p.to.activity_id}`;
+      let todo = all;
+      // Le serveur calcule au plus ~40 s de trajets par appel (1 requête/s côté OSRM) : on rappelle pour la suite,
+      // en n'envoyant que les paires encore sans résultat, et on affiche les temps au fur et à mesure.
+      for (let round = 0; round < 8 && todo.length > 0 && active; round++) {
+        const res = await fetch(`/api/trips/${id}/travel`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}` },
+          body: JSON.stringify({ pairs: todo.map((p) => ({ from: p.from.activity_id, to: p.to.activity_id })) }),
+        });
+        if (!res.ok || !active) return;
+        const out = await res.json();
+        for (const l of out.legs as Leg[]) acc[`${l.from}>${l.to}`] = l;
+        setLegs({ ...acc });
+        if (!out.remaining || (out.legs as Leg[]).length === 0) return;
+        todo = todo.filter((p) => !acc[keyOf(p)]);
+      }
     })().catch(() => {});
+    return () => { active = false; };
   }, [days, items, id]);
 
   useEffect(() => {
@@ -186,13 +198,23 @@ function Programme() {
       for (const x of l.data ?? []) if (x.source === "manual" && m[x.activity_id]) m[x.activity_id].manual = { lat: x.lat, lon: x.lon };
       setActs(m);
       setTrip(t.data);
+      // Contraintes enregistrées avec le voyage (migration 0011) : on les remet dans le champ sans écraser une saisie en cours.
+      if (typeof t.data?.constraints === "string") setConstraints((cur) => cur || t.data.constraints);
     }).catch(() => {});
   }, [id]);
+
+  // Enregistre les contraintes pour tous les participants. Sans la migration 0011, l'appel échoue sans gêner : le texte
+  // reste envoyé avec chaque génération.
+  async function saveConstraints() {
+    const { error } = await supabase().rpc("set_trip_constraints", { p_trip_id: id, p_constraints: constraints });
+    if (error) console.warn("Contraintes non enregistrées :", error.message);
+  }
 
   async function generate(force: boolean, fresh = false) {
     setBusy(true);
     setError("");
     setNote("");
+    saveConstraints();
     try {
       const { data } = await supabase().auth.getSession();
       const res = await fetch(`/api/trips/${id}/generate`, {
@@ -232,7 +254,7 @@ function Programme() {
     <main className="scrapbook-page scrapbook-programme mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <Link href={`/trip/${id}`} className="mk-back">← Retour au voyage</Link>
       <section className="trip-panel space-y-3 p-4 sm:p-5">
-        <textarea value={constraints} onChange={(e) => setConstraints(e.target.value)} className={input}
+        <textarea value={constraints} maxLength={1500} onChange={(e) => setConstraints(e.target.value)} onBlur={saveConstraints} className={input}
           placeholder="Contraintes pour l'IA (ex. : Tokyo du 3 au 7 puis Kyoto, rythme tranquille, pas de réveil avant 9 h)" />
         <button disabled={busy} className={button} onClick={() => generate(false)}>
           {busy ? "Un instant…" : versions.length > 0 ? "Actualiser le programme" : "Générer le programme"}

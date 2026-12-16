@@ -9,6 +9,7 @@ import { supabase, ensureSession, friendlyError, input, button } from "@/lib/sup
 import Kirby from "@/components/Kirby";
 import { PlacePhoto } from "@/components/PlaceThumbnail";
 import { photoFor, dateRange } from "@/lib/photos";
+import { PRIORITY_WEIGHT } from "@/lib/activities";
 
 type Trip = {
   id: string; name: string; destination: string; start_date: string | null; end_date: string | null;
@@ -21,7 +22,8 @@ type Activity = { id: string; name: string; description: string | null; city: st
 function TripPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [voteCounts, setVoteCounts] = useState<Record<string, number>>({});
+  // count = votes favorables (hors « Pas pour moi »), score = classement pondéré par la priorité choisie.
+  const [voteStats, setVoteStats] = useState<Record<string, { count: number; score: number }>>({});
   const [me, setMe] = useState("");
   const [trip, setTrip] = useState<Trip | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
@@ -49,12 +51,17 @@ function TripPage() {
       sb.from("activities").select("id,name,description,city,place,category,duration_min,budget_eur").eq("trip_id", id).order("created_at", { ascending: false }),
       sb.from("locations").select("activity_id").eq("trip_id", id),
       sb.from("itinerary_versions").select("version_no,created_at").eq("trip_id", id).order("version_no", { ascending: false }).limit(1).maybeSingle(),
-      sb.from("votes").select("activity_id").eq("trip_id", id),
+      sb.from("votes").select("activity_id,priority").eq("trip_id", id),
     ]);
     setActivities((a.data ?? []) as Activity[]);
-    const counts: Record<string, number> = {};
-    for (const x of vt.data ?? []) counts[x.activity_id] = (counts[x.activity_id] ?? 0) + 1;
-    setVoteCounts(counts);
+    const stats2: Record<string, { count: number; score: number }> = {};
+    for (const x of vt.data ?? []) {
+      const cur = stats2[x.activity_id] ?? { count: 0, score: 0 };
+      if (x.priority !== "no") cur.count += 1;
+      cur.score += PRIORITY_WEIGHT[x.priority] ?? 0;
+      stats2[x.activity_id] = cur;
+    }
+    setVoteStats(stats2);
     setStats({
       acts: a.data?.length ?? 0, located: l.data?.length ?? 0, version: v.data,
       cities: [...new Set((a.data ?? []).map((x) => x.city).filter(Boolean))] as string[],
@@ -75,7 +82,7 @@ function TripPage() {
         setMe(s.user.id);
         load();
         channel = sb.channel(`trip-${id}`);
-        for (const table of ["participants", "invitations", "activities", "locations", "itinerary_versions"]) {
+        for (const table of ["participants", "invitations", "activities", "votes", "locations", "itinerary_versions"]) {
           channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, reload);
         }
         channel.subscribe();
@@ -123,7 +130,7 @@ function TripPage() {
   ];
   const todo = steps.filter((s) => !s[1]);
   const pct = Math.round((100 * (steps.length - todo.length)) / steps.length);
-  const top = [...activities].sort((x, y) => (voteCounts[y.id] ?? 0) - (voteCounts[x.id] ?? 0)).slice(0, 3);
+  const top = [...activities].sort((x, y) => (voteStats[y.id]?.score ?? 0) - (voteStats[x.id]?.score ?? 0)).slice(0, 3);
   if (loaded && !trip && !error) {
     return (
       <main className="mx-auto max-w-xl p-6">
@@ -165,7 +172,7 @@ function TripPage() {
             <div className="mk-wishes-row">
               {top.map((a) => {
                 const photo = photoFor(a.name, a.place);
-                const n = voteCounts[a.id] ?? 0;
+                const n = voteStats[a.id]?.count ?? 0;
                 return (
                   <Link key={a.id} href={`/trip/${id}/envies`} className="mk-wish">
                     <div className="mk-wish-photo">

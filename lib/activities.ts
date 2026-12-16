@@ -6,6 +6,8 @@ export const CATEGORIES = [
 export const PRIORITIES = [
   ["essential", "Indispensable"], ["high", "Très intéressant"], ["optional", "Facultatif"], ["no", "Pas pour moi"],
 ] as const;
+// Poids des priorités pour classer les envies ; un refus pèse contre l'envie.
+export const PRIORITY_WEIGHT: Record<string, number> = { essential: 3, high: 2, optional: 1, no: -1 };
 export const STATUSES = [
   ["proposed", "Proposée"], ["kept", "Retenue"], ["confirmed", "Confirmée"], ["booked", "Réservée"], ["optional", "Facultative"],
 ] as const;
