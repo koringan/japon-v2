@@ -845,8 +845,10 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 .scrapbook-wishes article, .scrapbook-map ul li {
   position: relative; border: 1px solid #f6e3df; border-radius: 18px; background: #fff; box-shadow: 0 6px 16px -14px rgb(160 80 90 / .5);
 }
-.scrapbook-wishes article { overflow: hidden; transition: transform .2s, box-shadow .2s; }
-.scrapbook-wishes article:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -12px rgb(160 80 90 / .5); }
+/* Pas de transition ni de déplacement au survol : en faisant défiler la page, chaque carte qui passe sous la souris
+   relançait une animation d'ombre et de position (repeinte à chaque image), d'où la saccade. Le changement est instantané. */
+.scrapbook-wishes article { overflow: hidden; }
+.scrapbook-wishes article:hover { box-shadow: 0 8px 18px -12px rgb(160 80 90 / .5); }
 .scrapbook-wishes article h2 { font-size: 1.2rem; }
 .scrapbook-wishes article .chip { border: 1px solid #f6e3df; }
 .scrapbook-wishes article details { border-radius: 12px; background: #fff3f6; padding: .65rem .8rem; }
