@@ -155,9 +155,16 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
           placeholder="Colle un lien, ou écris ce que tu veux faire (ex. « Je veux faire le village de Shirakawa-go et Universal Studios Japan »)"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
         <div className="flex flex-wrap items-center gap-3">
-          <button disabled={busy} className="kirby-action">
-            <Kirby mood="happy" outfit="traveler" className={busy ? "w-8 kirby-walking" : "w-8"} />
-            {busy ? "Kirby réfléchit…" : "Envoyer"}
+          <button disabled={busy} aria-busy={busy} data-busy={busy} className="kirby-action kirby-send">
+            <span className="kirby-runner" aria-hidden="true">
+              <span className="kirby-runner-lines" />
+              <span className="kirby-runner-dust" />
+              <span className="kirby-runner-shadow" />
+              <Kirby mood="happy" outfit="traveler" className="kirby-runner-img w-8" />
+            </span>
+            {busy ? (
+              <span>Kirby réfléchit<span className="kirby-dots" aria-hidden="true"><i /><i /><i /></span></span>
+            ) : "Envoyer"}
           </button>
           <span className="text-xs text-stone-500">Rien n&apos;est ajouté ni modifié sans ton accord.</span>
         </div>

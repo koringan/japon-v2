@@ -1073,3 +1073,73 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 }
 
 .mk-footer-art { width: 100vw; margin-left: calc(50% - 50vw); }
+
+/* Bouton « Envoyer » de l'assistant : Kirby part en courant porter le message.
+   Repos : il attend. Survol : il se penche. Appui : il s'accroupit.
+   Réflexion : il court en rebondissant (écrasé à l'atterrissage, étiré à l'impulsion). */
+.kirby-send { position: relative; overflow: visible; }
+.kirby-send[data-busy="true"]:disabled { opacity: 1; cursor: progress; }
+.kirby-runner { position: relative; display: inline-block; width: 2rem; height: 2rem; flex: none; }
+.kirby-runner-img {
+  position: relative; z-index: 2; display: block;
+  transform-origin: 50% 100%;
+  transition: transform .28s cubic-bezier(.34, 1.56, .64, 1);
+}
+.kirby-runner-shadow {
+  position: absolute; z-index: 1; left: 18%; right: 18%; bottom: -3px; height: 4px; border-radius: 50%;
+  background: rgb(122 40 70 / .22); transition: transform .28s ease, opacity .28s ease;
+}
+.kirby-runner-lines, .kirby-runner-dust { position: absolute; z-index: 0; opacity: 0; pointer-events: none; }
+.kirby-runner-lines {
+  top: 38%; left: -.5rem; width: .55rem; height: 2px; border-radius: 2px; background: #e98aa6;
+  box-shadow: -3px -6px 0 #f3b3c5, -1px 6px 0 #f3b3c5;
+}
+.kirby-runner-dust {
+  bottom: -1px; left: 0; width: 6px; height: 6px; border-radius: 50%; background: #fbe3ea;
+  box-shadow: -5px 1px 0 -1px #fbe3ea;
+}
+
+.kirby-send:hover:not(:disabled) .kirby-runner-img,
+.kirby-send:focus-visible .kirby-runner-img { transform: translate(2px, -3px) rotate(9deg); }
+.kirby-send:hover:not(:disabled) .kirby-runner-shadow,
+.kirby-send:focus-visible .kirby-runner-shadow { transform: scaleX(.75); opacity: .7; }
+.kirby-send:active:not(:disabled) .kirby-runner-img { transform: translateY(1px) scale(1.14, .84); transition-duration: .08s; }
+
+.kirby-send[data-busy="true"] .kirby-runner-img { animation: kirby-run-hop .56s linear infinite; }
+.kirby-send[data-busy="true"] .kirby-runner-shadow { animation: kirby-run-shadow .56s linear infinite; }
+.kirby-send[data-busy="true"] .kirby-runner-lines { animation: kirby-run-lines .28s ease-out infinite; }
+.kirby-send[data-busy="true"] .kirby-runner-dust { animation: kirby-run-dust .56s ease-out infinite; }
+
+@keyframes kirby-run-hop {
+  0%   { transform: translateY(0) rotate(7deg) scale(1.12, .86); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  20%  { transform: translateY(-5px) rotate(-2deg) scale(.93, 1.09); }
+  48%  { transform: translateY(-9px) rotate(4deg) scale(1, 1); animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
+  82%  { transform: translateY(-2px) rotate(9deg) scale(.96, 1.05); }
+  100% { transform: translateY(0) rotate(7deg) scale(1.12, .86); }
+}
+@keyframes kirby-run-shadow {
+  0%, 100% { transform: scaleX(1.1); opacity: 1; }
+  48%      { transform: scaleX(.55); opacity: .45; }
+}
+@keyframes kirby-run-lines {
+  from { transform: translateX(4px); opacity: .9; }
+  to   { transform: translateX(-6px); opacity: 0; }
+}
+@keyframes kirby-run-dust {
+  0%   { transform: translate(4px, 0) scale(.3); opacity: .9; }
+  60%  { transform: translate(-7px, -3px) scale(1.1); opacity: .5; }
+  100% { transform: translate(-11px, -4px) scale(1.3); opacity: 0; }
+}
+
+.kirby-dots { display: inline-flex; gap: 2px; margin-left: 2px; }
+.kirby-dots i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; align-self: flex-end; margin-bottom: .3em;
+  animation: kirby-dot 1.1s ease-in-out infinite; }
+.kirby-dots i:nth-child(2) { animation-delay: .15s; }
+.kirby-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes kirby-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kirby-send .kirby-runner-img, .kirby-send .kirby-runner-shadow, .kirby-dots i { transition: none !important; animation: none !important; transform: none !important; }
+  .kirby-send .kirby-runner-lines, .kirby-send .kirby-runner-dust { display: none; }
+  .kirby-dots i { opacity: 1; }
+}
