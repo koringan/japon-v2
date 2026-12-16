@@ -9,6 +9,8 @@ export class AiError extends Error {
   }
 }
 
+const geminiMajor = (model: string) => Number(/gemini-(\d+)/.exec(model)?.[1] ?? 0);
+
 function thinkingConfigFor(model: string): Record<string, unknown> | undefined {
   const m = /gemini-(\d+)(?:\.(\d+))?/.exec(model);
   if (!m) return undefined;
@@ -29,7 +31,9 @@ export function getAi(): AiProvider {
       // dépasser le délai. On la limite (peu de réflexion suffit pour placer des activités). Le réglage dépend de la génération
       // du modèle ; si l'API le refuse (400), on réessaie sans. GEMINI_THINKING=default désactive ce réglage.
       const thinking = process.env.GEMINI_THINKING === "default" ? undefined : thinkingConfigFor(model);
-      const baseConfig = { responseMimeType: "application/json", temperature: 0.4 };
+      // Gemini 3+ : Google déconseille de modifier la température (1.0 par défaut ; plus bas, risque de boucles et de lenteur).
+      const baseConfig: Record<string, unknown> = { responseMimeType: "application/json" };
+      if (geminiMajor(model) < 3) baseConfig.temperature = 0.4;
       const started = Date.now();
       const deadline = started + (opts?.budgetMs ?? 105_000);
       let usedModel = model;
