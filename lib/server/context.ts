@@ -54,7 +54,7 @@ export async function respond(fn: () => Promise<unknown>) {
   } catch (e) {
     if (e instanceof HttpError) return Response.json({ error: e.message }, { status: e.status });
     if (e instanceof AiError) {
-      const status = e.code === "quota" ? 429 : e.code === "timeout" ? 504 : e.code === "config" ? 503 : 502;
+      const status = e.code === "quota" ? 429 : e.code === "timeout" ? 504 : e.code === "config" || e.code === "unavailable" ? 503 : 502;
       return Response.json({ error: e.message }, { status });
     }
     console.error(e);
