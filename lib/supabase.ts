@@ -48,5 +48,5 @@ export function friendlyError(message: string) {
   return key ? MESSAGES[key] : message;
 }
 
-export const input = "w-full rounded-md border border-stone-300 bg-white px-3 py-2.5 text-stone-900 placeholder:text-stone-400 focus:border-red-800 focus:outline-none focus:ring-2 focus:ring-red-800/20";
-export const button = "inline-flex items-center justify-center rounded-md bg-red-800 px-5 py-2.5 font-medium text-white shadow-sm hover:bg-red-900 disabled:opacity-50";
+export const input = "w-full rounded-xl border border-[#ead8d3] bg-white px-4 py-2.5 text-stone-900 placeholder:text-stone-500/70 focus:border-[#f4a9bd] focus:outline-none focus:ring-2 focus:ring-[#f4a9bd]/40";
+export const button = "inline-flex items-center justify-center rounded-full bg-[#ffd0db] px-6 py-2.5 font-bold text-[#7b2742] transition hover:bg-[#ffc0cf] disabled:opacity-50";

@@ -6,14 +6,14 @@
   --font-serif: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
   --color-stone-50: #faf6ee;
   --color-stone-100: #f2ebdc;
-  --color-stone-300: #ddd2bd;
+  --color-stone-300: #f0d9d3;
   --color-stone-400: #b3a78f;
-  --color-stone-500: #7d725f;
-  --color-stone-700: #4a4237;
-  --color-stone-900: #221d17;
+  --color-stone-500: #6a6f8c;
+  --color-stone-700: #3d4160;
+  --color-stone-900: #20243f;
   --color-red-700: #a82c16;
-  --color-red-800: #b8321a;
-  --color-red-900: #8f2512;
+  --color-red-800: #c4345f;
+  --color-red-900: #a32a4f;
   --color-sakura-100: #fdeef1;
   --color-sakura-300: #f4b8c5;
   --color-ai-700: #2b3a67;
@@ -793,47 +793,107 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 }
 
 
-/* === Direction artistique commune des pages intérieures === */
-.scrapbook-page { position:relative; isolation:isolate; }
-.scrapbook-page::before { content:""; position:absolute; z-index:-1; pointer-events:none; top:0; right:1rem; width:150px; height:90px; opacity:.34; background:radial-gradient(ellipse at 30% 30%,#f4b8c5 0 3px,transparent 4px),radial-gradient(ellipse at 65% 65%,#f4b8c5 0 3px,transparent 4px); background-size:34px 30px; mask-image:linear-gradient(135deg,#000,transparent 80%); }
-.scrapbook-page > a:first-child { display:inline-flex; align-items:center; gap:.4rem; color:#8f4b5e; font-weight:600; text-decoration:none; border-bottom:1px dashed #d9aab6; padding-bottom:2px; }
-.scrapbook-page > div:first-of-type { position:relative; }
-.scrapbook-page .trip-page-title { font-size:clamp(2rem,4vw,2.8rem); color:#342b2b; letter-spacing:-.025em; }
-.scrapbook-page .trip-page-title::after { content:""; display:block; width:64px; height:7px; margin-top:9px; background:repeating-linear-gradient(90deg,#d97896 0 10px,transparent 10px 15px); border-radius:9px; opacity:.75; }
-.scrapbook-wishes article { position:relative; overflow:hidden; border:1px solid #ead8d5; border-radius:20px; background:linear-gradient(145deg,#fffefa 0%,#fff8f8 100%); box-shadow:0 3px 0 #eadfc8,0 8px 22px rgb(74 55 48 / .045); transition:transform .2s,box-shadow .2s; }
-.scrapbook-wishes article:hover { transform:translateY(-3px); box-shadow:0 5px 0 #eadfc8,0 12px 26px rgb(74 55 48 / .09); }
-.scrapbook-wishes article > div:first-child { align-items:center; }
-.scrapbook-wishes article h2 { font-size:1.12rem; color:#352c2a; }
-.scrapbook-wishes article .chip { border:1px solid #f0e2dc; }
-.scrapbook-wishes article details { border-radius:13px; background:#fff4f5; padding:.65rem .8rem; }
-.scrapbook-wishes article details summary { color:#8a4058; font-weight:600; }
-.scrapbook-wishes article input { min-width:0; }
-.scrapbook-wishes > button { border-radius:999px; padding:.7rem 1.2rem; }
-.scrapbook-assistant { position:relative; overflow:hidden; border:1px solid #edcbd3; border-radius:22px; background:linear-gradient(120deg,#fff7f6 0%,#fffdf7 58%,#f6f0fb 100%); box-shadow:0 4px 0 #f1dce0; }
-.scrapbook-assistant::after { content:"✿"; position:absolute; right:18px; top:8px; color:#e7a5b7; opacity:.35; font-size:2.5rem; pointer-events:none; }
-.scrapbook-assistant textarea { border:1px solid #e8cbd0; border-radius:15px; background:#fffefa; }
-.scrapbook-assistant label { color:#754354; }
-.scrapbook-programme .trip-panel,.scrapbook-programme .trip-card { border:1px solid #ead8d5; border-radius:20px; background:linear-gradient(145deg,#fffefa,#fff8f7); box-shadow:0 3px 0 #eadfc8; }
-.scrapbook-day-card { border:1px solid #ead8d5 !important; border-radius:22px !important; background:linear-gradient(145deg,#fffefa 0%,#fff9f5 100%) !important; box-shadow:0 4px 0 #eadfc8,0 10px 24px rgb(74 55 48 / .045) !important; }
-.scrapbook-day-card > header { padding-bottom:.8rem; border-bottom:1px dashed #e6c9c8; }
-.scrapbook-day-card .polaroid { border:1px solid #e8d9cb; border-radius:5px; box-shadow:0 3px 8px rgb(58 43 35 / .12); }
-.scrapbook-day-card ol { border-color:#e8bdc9; }
-.scrapbook-day-card ol > li { padding:.2rem 0; }
-.scrapbook-map #map, .scrapbook-map [class*="h-[55vh]"] { border:7px solid #fffdf8; outline:1px solid #e8d8c8; border-radius:20px; box-shadow:0 4px 0 #eadfc8,0 12px 28px rgb(74 55 48 / .08); }
-.scrapbook-map ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:.8rem; }
-.scrapbook-map ul li { border:1px solid #ead8d5; border-radius:16px; background:linear-gradient(145deg,#fffefa,#fff8f7); padding:1rem; box-shadow:0 3px 0 #eadfc8; }
-.scrapbook-map select { border-radius:999px; border-color:#e5c9cc; background-color:#fffdf8; }
-.scrapbook-nav { border-color:#e8c5cc !important; background:#fffaf8ee !important; }
-.scrapbook-nav .trip-nav-link { border-radius:14px; transition:background .18s,transform .18s,color .18s; }
-.scrapbook-nav .trip-nav-link[aria-current="page"] { background:linear-gradient(135deg,#f9dce4,#fcefe9); color:#8a2b4a; box-shadow:inset 0 0 0 1px #edc5d0; }
-@media(max-width:639px) {
- .scrapbook-page::before { right:.5rem; width:90px; height:60px; opacity:.22; }
- .scrapbook-wishes article { padding:1rem; }
- .scrapbook-day-card { padding:1rem !important; }
- .scrapbook-map [class*="h-[55vh]"] { min-height:340px; }
+/* === Pages intérieures : même univers que l'accueil (maquette « mk ») ===
+   Cartes #fffaf7 à liseré saumon, titres Zen Kurenaido en encre marine, boutons rose pâle, bannière illustrée, vagues et torii en pied de page. */
+:root {
+  --mk-ink: #14193a; --mk-text: #262a47; --mk-line: #f3dad5; --mk-card: #fffaf7;
+  --mk-soft: #ffd0db; --mk-soft-hover: #ffc0cf; --mk-soft-text: #7b2742; --mk-dash: #f4a9bd;
+  --mk-shadow: 0 8px 20px -14px rgb(160 80 90 / .4);
 }
-@media(prefers-reduced-motion:reduce) { .scrapbook-wishes article:hover { transform:none; } }
+.trip-layout, .trip-layout .scrapbook-page, .mk-center-card { color: var(--mk-text); }
 
+/* Cartes : même carte que « Mon voyage » et « Mes envies » */
+.card, .rounded.border:not(input):not(select):not(textarea):not(button), .trip-card, .trip-panel, .japan-panel {
+  border: 1px solid var(--mk-line); border-radius: 22px; background: var(--mk-card); box-shadow: var(--mk-shadow);
+}
+.lift:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -12px rgb(160 80 90 / .5); }
+.scrapbook-page h2, .mk-center-card h1, .mk-landing h2, .mk-landing h3 { font-family: "Zen Kurenaido", cursive; color: var(--mk-ink); }
+.scrapbook-page h2 { font-size: clamp(1.3rem, 1.9vw, 1.8rem); }
+.chip { background: #fff1ef; color: #3d4160; }
+.chip-pink { background: #ffe3ea; color: #7b2742; }
+.stamp { border-color: #c4345f; color: #c4345f; }
+.wave-title::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8'%3E%3Cpath d='M0 4q6-6 12 0t12 0' fill='none' stroke='%23f4a9bd' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x;
+}
+
+/* Boutons : pastille rose pâle comme « Voir mon programme » */
+.kirby-action, .btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border: 0; border-radius: 999px;
+  background: var(--mk-soft); color: var(--mk-soft-text); font-weight: 700; padding: .65rem 1.4rem;
+}
+.kirby-action:hover:not(:disabled), .btn-ghost:hover { background: var(--mk-soft-hover); }
+.btn-ghost { background: #fff3f6; border: 1.5px solid var(--mk-dash); }
+.btn-ghost:hover { background: #ffe9ee; }
+.mk-back { display: inline-flex; align-items: center; gap: .4rem; border-radius: 999px; background: var(--mk-soft); padding: .35rem 1rem; color: var(--mk-soft-text); font-size: .9rem; font-weight: 700; text-decoration: none; }
+.mk-back:hover { background: var(--mk-soft-hover); }
+
+/* Champs : comme la barre « Parlez-moi de vos envies ! » */
+.trip-layout :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border: 1px solid #ead8d3; border-radius: 12px; background: #fff; color: var(--mk-text);
+}
+.trip-layout :is(input, select, textarea)::placeholder { color: #8a8da6; }
+.trip-layout :is(input, select, textarea):focus-visible { outline: 2px solid var(--mk-dash); outline-offset: 2px; border-color: var(--mk-dash); }
+
+/* Bannière des pages intérieures : la même illustration que l'accueil, en plus basse */
+.mk-hero.mk-hero-page { width: 100%; margin-left: 0; }
+.mk-hero-page .mk-hero-img { aspect-ratio: 1536 / 235; height: auto; object-fit: cover; object-position: 50% 64%; }
+.mk-hero-page.mk-hero-full .mk-hero-img { aspect-ratio: auto; object-position: 50% 50%; }
+.mk-hero-page .mk-hero-copy { top: 12%; }
+.mk-hero-page.mk-hero-full .mk-hero-copy { top: 24%; }
+.mk-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem 1rem; margin-top: 22px; text-align: center; }
+.mk-cta small { flex-basis: 100%; color: #6a6f8c; }
+.mk-footer-art.mk-footer-page { width: 100%; margin-left: 0; margin-top: clamp(110px, 15vw, 210px); }
+
+/* Contenus des pages intérieures */
+.scrapbook-page { position: relative; isolation: isolate; }
+.scrapbook-wishes article, .scrapbook-map ul li {
+  position: relative; border: 1px solid #f6e3df; border-radius: 18px; background: #fff; box-shadow: 0 6px 16px -14px rgb(160 80 90 / .5);
+}
+.scrapbook-wishes article { overflow: hidden; transition: transform .2s, box-shadow .2s; }
+.scrapbook-wishes article:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -12px rgb(160 80 90 / .5); }
+.scrapbook-wishes article h2 { font-size: 1.2rem; }
+.scrapbook-wishes article .chip { border: 1px solid #f6e3df; }
+.scrapbook-wishes article details { border-radius: 12px; background: #fff3f6; padding: .65rem .8rem; }
+.scrapbook-wishes article details summary { color: #7b2742; font-weight: 600; }
+.scrapbook-wishes > button { border-radius: 999px; }
+.scrapbook-day-card { border: 1px solid var(--mk-line); border-radius: 22px; background: var(--mk-card); box-shadow: var(--mk-shadow); }
+.scrapbook-day-card > header { padding-bottom: .8rem; border-bottom: 2px dashed #f6dcd6; }
+.scrapbook-day-card .polaroid { border: 3px solid #fff; border-radius: 12px; box-shadow: 0 4px 12px -6px rgb(160 80 90 / .45); }
+.scrapbook-day-card ol { border-color: var(--mk-dash); }
+.scrapbook-day-card ol > li { padding: .2rem 0; }
+.scrapbook-map #map, .scrapbook-map [class*="h-[55vh]"] { border: 6px solid #fff; border-radius: 22px; box-shadow: var(--mk-shadow); }
+.scrapbook-map ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: .9rem; }
+.scrapbook-map ul li { padding: 1rem; }
+.scrapbook-map select { border-radius: 999px; }
+
+/* Assistant : même bloc que la barre de discussion de l'accueil */
+.scrapbook-assistant { position: relative; overflow: hidden; border: 1px solid var(--mk-line); border-radius: 22px; background: var(--mk-card); box-shadow: var(--mk-shadow); }
+.scrapbook-assistant > div:first-child p:first-child { font-family: "Zen Kurenaido", cursive; font-size: 1.3rem; color: var(--mk-ink); }
+.scrapbook-assistant textarea { border-radius: 12px; background: #fff; }
+.scrapbook-assistant label { color: var(--mk-ink); }
+
+/* Navigation mobile du voyage : pastille rose active comme dans l'en-tête */
+.scrapbook-nav { border: 1px solid var(--mk-line); background: rgb(255 250 247 / .96); box-shadow: 0 10px 24px -12px rgb(160 80 90 / .45); }
+.scrapbook-nav .trip-nav-link { border-radius: 999px; }
+.scrapbook-nav .trip-nav-link[aria-current="page"] { background: #ffd3dc; color: #7e263e; box-shadow: none; }
+
+/* Pages courtes : rejoindre, retrouver, diagnostic, introuvable */
+.mk-center { display: grid; place-items: center; padding: 3rem 1rem; }
+.mk-center-card { width: min(100%, 27rem); padding: 1.8rem 1.5rem; border: 1px solid var(--mk-line); border-radius: 22px; background: var(--mk-card); box-shadow: var(--mk-shadow); text-align: center; }
+.mk-center-card.mk-wide { width: min(100%, 38rem); text-align: left; }
+.mk-center-card h1 { font-size: 2rem; }
+.mk-center-card > p { margin-top: .6rem; color: #3d4160; }
+.mk-center-card form, .mk-center-card .mk-stack { display: grid; gap: .75rem; margin-top: 1rem; text-align: left; }
+.mk-center-card .btn-ghost { justify-self: center; }
+
+@media (max-width: 639px) {
+  .mk-hero-page .mk-hero-img { aspect-ratio: auto; height: 190px; object-position: 2% 50%; }
+  .mk-hero-page .mk-hero-copy { top: 19%; padding-left: 132px; }
+  .mk-hero-page .mk-hero-copy p { font-size: 13px; }
+  .mk-hero-page.mk-hero-full .mk-hero-img { height: 300px; object-position: 2% 50%; }
+  .mk-hero-page.mk-hero-full .mk-hero-copy { top: 7%; padding-left: 1rem; }
+  .mk-footer-art.mk-footer-page { margin-top: 30px; }
+}
 
 /* Mobile-first corrections: no clipped labels, fields or cards on narrow screens. */
 .trip-layout, .trip-content, .trip-dashboard, .scrapbook-page { min-width:0; max-width:100%; }

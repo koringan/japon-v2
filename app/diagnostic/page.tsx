@@ -74,8 +74,9 @@ export default function Diagnostic() {
   ].filter(Boolean) as string[];
 
   return (
-    <main className="mx-auto max-w-xl space-y-4 p-6">
-      <h1 className="text-2xl font-semibold">Diagnostic</h1>
+    <div className="trip-layout">
+    <main className="mk-center"><div className="mk-center-card mk-wide space-y-4">
+      <h1>Diagnostic</h1>
       <ul className="space-y-1 text-sm">
         {rows.map((r, n) => (
           <li key={n} className={r.ok ? "" : "text-red-700"}>
@@ -85,13 +86,14 @@ export default function Diagnostic() {
       </ul>
       {!done && <p className="text-sm">Vérification en cours…</p>}
       {done && hints.length > 0 && (
-        <section className="space-y-1 rounded border border-red-800 p-4 text-sm">
+        <section className="space-y-1 rounded-2xl border-2 border-red-700 bg-white p-4 text-sm">
           <h2 className="font-medium">À corriger</h2>
           {hints.map((h) => <p key={h}>{h}</p>)}
         </section>
       )}
       {done && rows.every((r) => r.ok) && <p className="text-sm">Tout est en ordre.</p>}
-      <Link href="/" className="text-sm underline">Retour à l&apos;accueil</Link>
-    </main>
+      <Link href="/" className="mk-back">← Retour à l&apos;accueil</Link>
+    </div></main>
+    </div>
   );
 }
