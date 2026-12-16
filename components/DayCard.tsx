@@ -21,7 +21,7 @@ const EXT = { target: "_blank", rel: "noopener noreferrer" } as const;
 export default function DayCard(props: {
   index: number; date: string; city: string | null; notes: string | null; items: Item[]; prevCity: string | null;
   acts: Record<string, ActInfo>; legs: Record<string, Leg>; arrival?: string | null; departure?: string | null;
-  isFirst: boolean; isLast: boolean;
+  isFirst: boolean; isLast: boolean; tripId?: string;
 }) {
   const { index, date, city, notes, prevCity, acts, legs, arrival, departure, isFirst, isLast } = props;
   const seq = [...props.items].sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot));
@@ -72,7 +72,8 @@ export default function DayCard(props: {
                 <div className="flex gap-3 py-2">
                   <div className="polaroid" style={{ transform: `rotate(${n % 2 ? 2 : -2}deg)` }}>
                     {a ? (
-                      <PlaceThumbnail name={a.name} place={a.place} city={a.city ?? city} category={a.category ?? cat ?? "culture"} size={84} />
+                      <PlaceThumbnail name={a.name} place={a.place} city={a.city ?? city} category={a.category ?? cat ?? "culture"} size={84}
+                        tripId={props.tripId} activityId={i.activity_id ?? undefined} />
                     ) : (
                       <div className="grid h-16 w-20 place-items-center" style={{ background: cs.bg }}>
                         <CategoryBadge category={cat} size={40} />

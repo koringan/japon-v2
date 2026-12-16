@@ -47,3 +47,8 @@ supabase/migrations/      0001_init.sql (Phase 1), puis une migration par phase
 6. `npm install && npm run dev`, ouvrir http://localhost:3000.
 6. Test à plusieurs : créer un voyage, copier le lien d'invitation, l'ouvrir dans une fenêtre privée (autre participant), vérifier l'apparition en direct.
 7. Déploiement : importer le dépôt sur Vercel et y ajouter les deux variables d'environnement.
+
+## Google Maps Platform (optionnel)
+- Serveur : `lib/server/places.ts` et `app/api/trips/[id]/places/route.ts` appellent Places API (New) avec `GOOGLE_MAPS_API_KEY`. Recherche d'identifiant et références de photos en SKU « IDs Only » (gratuit) ; seul le téléchargement d'une photo et la recherche « À proximité » sont facturés, sous un budget par voyage et par 24 h (`reserve_places_units`, migration 0014, variable `GOOGLE_PLACES_DAILY_UNITS`).
+- Conservation : seul le place ID est gardé (table `place_refs`) ; photos, noms de photos, notes et coordonnées Google ne sont jamais stockés, seulement affichés (mémoire de la page).
+- Navigateur : `components/maps/TripMap.tsx` choisit Google Maps (`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`) ou MapLibre/OpenStreetMap, avec repli automatique si Google refuse la clé. Sans aucune clé, le site reste entièrement fonctionnel.

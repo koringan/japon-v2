@@ -351,7 +351,7 @@ function Programme() {
             <DayCard key={d.id} index={idx + 1} date={d.day_date} city={d.city} notes={d.notes}
               items={items.filter((i) => i.day_id === d.id)} prevCity={idx > 0 ? days[idx - 1].city : null}
               acts={acts} legs={legs} arrival={trip?.arrival_place} departure={trip?.departure_place}
-              isFirst={idx === 0} isLast={idx === days.length - 1} />
+              isFirst={idx === 0} isLast={idx === days.length - 1} tripId={id} />
           ))}
           <p className="text-sm opacity-70">
             Les trajets à pied (moins de 3 km) sont calculés avec OpenStreetMap quand les deux lieux sont géolocalisés. Les liens « Itinéraire en transports » ouvrent Google Maps, qui calcule métro et train pour l&apos;heure du clic : le site ne les calcule pas lui-même. Horaires d&apos;ouverture : voir la carte. Les durées « estimé » viennent de l&apos;IA.

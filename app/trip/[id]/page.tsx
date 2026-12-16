@@ -225,7 +225,7 @@ function TripPage() {
                 return (
                   <Link key={a.id} href={`/trip/${id}/envies`} className="mk-wish">
                     <div className="mk-wish-photo">
-                      {photo ? <Image src={photo} alt="" width={180} height={124} /> : <PlacePhoto name={a.name} place={a.place} city={a.city} category={a.category} />}
+                      {photo ? <Image src={photo} alt="" width={180} height={124} /> : <PlacePhoto name={a.name} place={a.place} city={a.city} category={a.category} tripId={id} activityId={a.id} />}
                       <span className="mk-heart"><Heart size={16} fill="currentColor" /></span>
                     </div>
                     <strong>{a.name}</strong>

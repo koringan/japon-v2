@@ -1160,3 +1160,10 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 /* Éditeur du programme : dans une rangée, les listes gardent leur largeur naturelle (la règle .scrapbook-page les étire à 100 %) */
 .scrapbook-page .pe-row :is(input, select) { width: auto; min-width: 0; max-width: 100%; }
 .scrapbook-page .pe-row input.pe-grow { flex: 1 1 12rem; }
+
+/* Onglets « Mes envies / À proximité » */
+.mk-tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--mk-line); border-radius: 999px; background: #fff; box-shadow: var(--mk-shadow); }
+.mk-tabs button { border-radius: 999px; padding: 8px 20px; font-weight: 700; color: var(--mk-soft-text); transition: background .15s; }
+.mk-tabs button:hover { background: #fff3f6; }
+.mk-tabs button[aria-selected="true"] { background: var(--mk-soft); }
+.mk-tabs button:focus-visible { outline: 2px solid var(--mk-dash); outline-offset: 2px; }
