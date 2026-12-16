@@ -30,7 +30,9 @@ export function getAi(): AiProvider {
       // du modèle ; si l'API le refuse (400), on réessaie sans. GEMINI_THINKING=default désactive ce réglage.
       const thinking = process.env.GEMINI_THINKING === "default" ? undefined : thinkingConfigFor(model);
       const baseConfig = { responseMimeType: "application/json", temperature: 0.4 };
-      const deadline = Date.now() + (opts?.budgetMs ?? 105_000);
+      const started = Date.now();
+      const deadline = started + (opts?.budgetMs ?? 105_000);
+      let usedModel = model;
 
       // 500/502/503/504 = problème côté Google (modèle surchargé, indisponible un instant) : on réessaie.
       // Un modèle de secours (GEMINI_FALLBACK_MODEL, optionnel) prend le relais à la dernière tentative.
@@ -39,6 +41,7 @@ export function getAi(): AiProvider {
       let res!: Response;
       let useThinking = !!thinking;
       for (let i = 0; i < attempts.length; i++) {
+        usedModel = attempts[i];
         const generationConfig = useThinking ? { ...baseConfig, thinkingConfig: thinking } : baseConfig;
         try {
           res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${attempts[i]}:generateContent`, {
@@ -86,6 +89,9 @@ export function getAi(): AiProvider {
       }
 
       const data = await res.json();
+      // Trace pour diagnostiquer la lenteur : durée, et jetons de réflexion (si élevés, la réflexion est la cause).
+      const u = data.usageMetadata ?? {};
+      console.info(`Gemini ${usedModel} ok en ${Date.now() - started} ms (réflexion: ${thinking && useThinking ? "limitée" : "par défaut"}, jetons réflexion: ${u.thoughtsTokenCount ?? "?"}, sortie: ${u.candidatesTokenCount ?? "?"})`);
       const candidate = data.candidates?.[0];
       const text: string = (candidate?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
       if (!text) {
