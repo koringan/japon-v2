@@ -48,6 +48,11 @@ Si tu changes une variable dans Vercel, relance un déploiement (**Deployments**
 ## 8. Vérifier la sécurité (optionnel, 5 minutes)
 Sur ton ordinateur, avec Node.js installé : copie `.env.example` en `.env.local`, remplis les valeurs, puis dans le dossier : `npm install` et `npm run test:smoke`. Tu dois lire « Tout est OK ». Ensuite, supprime le voyage « TEST automatique » dans Supabase (**Table Editor** > `trips`).
 
+### Vérifier en conditions réelles (5 minutes)
+- **Migrations** : dans Supabase > SQL Editor, lance `select proname from pg_proc where proname in ('leave_trip', 'delete_trip');`. Tu dois voir deux lignes. Sinon, exécute `supabase/migrations/0013_leave_delete_trip.sql` (sans lui, « Quitter le voyage » et « Supprimer le voyage » échouent).
+- **Photos** : `npm run test:photos` interroge les vraies API Wikimedia sur 10 lieux (ou les tiens : `npm run test:photos -- "Nom | Quartier | Ville"`) et indique, pour chacun, si la photo est celle du lieu, un repli quartier/ville ou rien, avec la source et le crédit.
+- **Sécurité et temps réel** : `npm run test:smoke` (voir ci-dessus).
+
 ## 9. Photos Google, « À proximité » et carte Google (optionnel, payant au-delà des quotas gratuits)
 Sans cette étape, le site marche déjà : photos trouvées automatiquement et gratuitement (Wikimedia Commons, puis l'article Wikipédia du lieu ; à défaut, la photo de son quartier ou de sa ville, marquée « Quartier » ou « Ville » sur la vignette pour qu'on ne la prenne pas pour le lieu lui-même), carte OpenStreetMap, et le bloc **À proximité** de chaque envie (restaurants, cafés, lieux à voir, bars autour de son adresse) alimenté gratuitement par OpenStreetMap, sans clé ni compte. Ce bloc n'a ni notes ni avis (OpenStreetMap n'en a pas) : chaque lieu a un lien « Avis » qui ouvre sa fiche dans Google Maps. Avec les clés Google :
 - les envies, le programme et l'accueil affichent la **photo Google Maps** du lieu (Wikimedia reste le repli) ;
