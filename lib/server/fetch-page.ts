@@ -7,7 +7,7 @@ function isPrivate(ip: string) {
   if (net.isIPv4(ip)) {
     const [a, b] = ip.split(".").map(Number);
     return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+      (a === 192 && (b === 168 || b === 0)) || (a === 198 && (b === 18 || b === 19)) || (a === 100 && b >= 64 && b <= 127);
   }
   const v = ip.toLowerCase();
   return v === "::1" || v === "::" || /^(fc|fd|fe[89ab])/.test(v) || v.startsWith("::ffff:");
@@ -50,7 +50,11 @@ export async function fetchPage(raw: string) {
     if (!res) throw new HttpError(400, "La page est inaccessible.");
     const loc = res.headers.get("location");
     if (res.status >= 300 && res.status < 400 && loc) {
-      u = new URL(loc, u);
+      try {
+        u = new URL(loc, u);
+      } catch {
+        throw new HttpError(400, "La page redirige vers une adresse invalide.");
+      }
       continue;
     }
     if (!res.ok) throw new HttpError(400, `La page a répondu ${res.status}.`);

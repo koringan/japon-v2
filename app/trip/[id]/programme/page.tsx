@@ -1,14 +1,17 @@
 "use client";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
+import ErrorToast from "@/components/ErrorToast";
 import DayCard from "@/components/DayCard";
 import ProgramEditor from "@/components/ProgramEditor";
 import PageHero from "@/components/PageHero";
 import PageFooterArt from "@/components/PageFooterArt";
 import { cacheGet, useCacheSnapshot } from "@/lib/pageCache";
+import { apiPost } from "@/lib/api";
+import { datesBetween } from "@/lib/itinerary";
 import { fetchVersionContent } from "@/lib/versionContent";
 
 const SLOTS = [["matin", "Matin"], ["midi", "Midi"], ["apres_midi", "Après-midi"], ["soir", "Soirée"]] as const;
@@ -27,6 +30,9 @@ type Item = {
 };
 
 type ActInfo = { name: string; city: string | null; place: string | null; category: string; status: string; manual?: { lat: number; lon: number } };
+
+type TripInfo = { arrival_place?: string | null; departure_place?: string | null; start_date?: string | null; end_date?: string | null };
+type GenerateReply = { version_id: string; cached?: boolean; updated?: boolean; unchanged?: boolean; added?: number; remaining?: number; unplaceable?: number };
 
 type Leg = { from: string; to: string; km: number; minutes: number | null };
 const ORDER: string[] = SLOTS.map(([k]) => k);
@@ -49,7 +55,7 @@ const same = <T,>(a: T, b: T) => (JSON.stringify(a) === JSON.stringify(b) ? a : 
 
 type Snapshot = {
   versions: Version[]; selected: string | null; days: Day[]; items: Item[]; acts: Record<string, ActInfo>;
-  trip: { arrival_place?: string | null; departure_place?: string | null } | null;
+  trip: TripInfo | null;
   geo: { acts: number; located: number }; legs: Record<string, Leg>; canDelete: boolean;
 };
 
@@ -76,13 +82,20 @@ function Programme() {
   const [note, setNote] = useState("");
   const [cmpId, setCmpId] = useState("");
   const [acts, setActs] = useState<Record<string, ActInfo>>(seen?.acts ?? {});
-  const [trip, setTrip] = useState<{ arrival_place?: string | null; departure_place?: string | null } | null>(seen?.trip ?? null);
+  const [trip, setTrip] = useState<TripInfo | null>(seen?.trip ?? null);
   const [geo, setGeo] = useState(seen?.geo ?? { acts: 0, located: 0 });
   const [legs, setLegs] = useState<Record<string, Leg>>(seen?.legs ?? {});
   const [cmp, setCmp] = useState<{ days: Day[]; items: Item[] } | null>(null);
   const [error, setError] = useState("");
   const [canDelete, setCanDelete] = useState(seen?.canDelete ?? false);
   const [editing, setEditing] = useState(false);
+  // Version dont `days` et `items` sont le contenu : pendant un changement de version, ce n'est pas encore celle choisie.
+  const [contentOf, setContentOf] = useState<string | null>(seen?.selected ?? null);
+  const latest = useRef<string | null>(seen?.versions[0]?.id ?? null);
+  const editingNow = useRef(false);
+  useEffect(() => { editingNow.current = editing; });
+  // Contraintes telles qu'enregistrées en base ; null tant qu'elles n'ont pas été lues.
+  const savedConstraints = useRef<string | null>(null);
 
   const loadVersions = useCallback(async () => {
     const { data, error } = await supabase().from("itinerary_versions").select("*").eq("trip_id", id).order("version_no", { ascending: false });
@@ -90,7 +103,11 @@ function Programme() {
     const next = data ?? [];
     setVersions(next);
     setVersionsLoaded(true);
-    setSelected((cur) => cur && next.some((v) => v.id === cur) ? cur : next[0]?.id ?? null);
+    // On suit la dernière version (celle que l'assistant ou un autre participant vient d'enregistrer), sauf si une version
+    // plus ancienne a été choisie exprès ou si une modification est en cours.
+    const newest = next[0]?.id ?? null, before = latest.current, stay = editingNow.current;
+    latest.current = newest;
+    setSelected((cur) => cur && next.some((v) => v.id === cur) && (cur !== before || stay) ? cur : newest);
   }, [id]);
 
   useEffect(() => {
@@ -121,37 +138,32 @@ function Programme() {
     let active = true;
     fetchVersionContent<Day, Item>(supabase(), selected, "id,day_date,city,notes", "*").then((r) => {
       if (!active) return;
-      if (r.error) setError(friendlyError(r.error.message));
+      if (r.error) return setError(friendlyError(r.error.message));
       setDays((cur) => same(cur, r.days));
       setItems((cur) => same(cur, r.items));
+      setContentOf(selected);
     });
     return () => { active = false; };
   }, [selected]);
 
-  useCacheSnapshot(`programme:${id}`, { versions, selected, days, items, acts, trip, geo, legs, canDelete } satisfies Snapshot, versionsLoaded && !error);
+  useCacheSnapshot(`programme:${id}`, { versions, selected, days, items, acts, trip, geo, legs, canDelete } satisfies Snapshot, versionsLoaded && contentOf === selected);
 
   useEffect(() => {
     const all = days.flatMap((d) => pairsOf(items.filter((i) => i.day_id === d.id))).slice(0, 200);
     if (all.length === 0) return;
     let active = true;
     (async () => {
-      const { data } = await supabase().auth.getSession();
       const acc: Record<string, Leg> = {};
       const keyOf = (p: { from: { activity_id: string | null }; to: { activity_id: string | null } }) => `${p.from.activity_id}>${p.to.activity_id}`;
       let todo = all;
       // Le serveur calcule au plus ~40 s de trajets par appel (1 requête/s côté OSRM) : on rappelle pour la suite,
       // en n'envoyant que les paires encore sans résultat, et on affiche les temps au fur et à mesure.
       for (let round = 0; round < 8 && todo.length > 0 && active; round++) {
-        const res = await fetch(`/api/trips/${id}/travel`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}` },
-          body: JSON.stringify({ pairs: todo.map((p) => ({ from: p.from.activity_id, to: p.to.activity_id })) }),
-        });
-        if (!res.ok || !active) return;
-        const out = await res.json();
-        for (const l of out.legs as Leg[]) acc[`${l.from}>${l.to}`] = l;
+        const out = await apiPost<{ legs: Leg[]; remaining: number }>(id, "travel", { pairs: todo.map((p) => ({ from: p.from.activity_id, to: p.to.activity_id })) });
+        if (!active) return;
+        for (const l of out.legs) acc[`${l.from}>${l.to}`] = l;
         setLegs({ ...acc });
-        if (!out.remaining || (out.legs as Leg[]).length === 0) return;
+        if (!out.remaining || out.legs.length === 0) return;
         todo = todo.filter((p) => !acc[keyOf(p)]);
       }
     })().catch(() => {});
@@ -215,6 +227,7 @@ function Programme() {
       setActs(m);
       setTrip(t.data);
       // Contraintes enregistrées avec le voyage (migration 0011) : on les remet dans le champ sans écraser une saisie en cours.
+      if (t.data) savedConstraints.current = t.data.constraints ?? "";
       if (typeof t.data?.constraints === "string") setConstraints((cur) => cur || t.data.constraints);
     }).catch(() => {});
   }, [id]);
@@ -222,8 +235,16 @@ function Programme() {
   // Enregistre les contraintes pour tous les participants. Sans la migration 0011, l'appel échoue sans gêner : le texte
   // reste envoyé avec chaque génération.
   async function saveConstraints() {
+    // Rien à enregistrer si le texte n'a pas changé, ni si le champ est vide parce que la base n'a pas encore répondu
+    // (sinon un simple passage dans le champ effaçait les contraintes du groupe).
+    if (constraints === (savedConstraints.current ?? "")) return;
+    const before = savedConstraints.current;
+    savedConstraints.current = constraints;
     const { error } = await supabase().rpc("set_trip_constraints", { p_trip_id: id, p_constraints: constraints });
-    if (error) console.warn("Contraintes non enregistrées :", error.message);
+    if (error) {
+      savedConstraints.current = before;
+      console.warn("Contraintes non enregistrées :", error.message);
+    }
   }
 
   async function generate(force: boolean, fresh = false) {
@@ -232,18 +253,12 @@ function Programme() {
     setNote("");
     saveConstraints();
     try {
-      const { data } = await supabase().auth.getSession();
-      const res = await fetch(`/api/trips/${id}/generate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}` },
-        body: JSON.stringify({ constraints, force, fresh }),
-      });
-      const out = await res.json();
-      if (!res.ok) throw new Error(out.error ?? "Erreur");
+      const out = await apiPost<GenerateReply>(id, "generate", { constraints, force, fresh });
       await loadVersions();
       setSelected(out.version_id);
       setCached(!!out.cached);
-      if (out.updated) setNote(`${out.added} envie${out.added > 1 ? "s" : ""} ajoutée${out.added > 1 ? "s" : ""} au programme (nouvelle version, l'ancienne reste restaurable).${out.remaining ? ` ${out.remaining} n'${out.remaining > 1 ? "ont" : "a"} pas trouvé de place.` : ""}`);
+      const added = out.added ?? 0;
+      if (out.updated) setNote(`${added} envie${added > 1 ? "s" : ""} ajoutée${added > 1 ? "s" : ""} au programme (nouvelle version, l'ancienne reste restaurable).${out.remaining ? ` ${out.remaining} n'${out.remaining > 1 ? "ont" : "a"} pas trouvé de place.` : ""}`);
       else if (out.unchanged) setNote(out.unplaceable ? "Aucune place raisonnable trouvée pour les nouvelles envies : place-les à la main ou repars de zéro." : "Le programme est déjà à jour : toutes les envies y sont placées.");
     } catch (e) {
       setError(friendlyError((e as Error).message));
@@ -253,6 +268,12 @@ function Programme() {
 
   const current = versions.find((v) => v.id === selected);
   const s = current?.summary ?? {};
+  const ready = contentOf === selected;
+  // Dates du voyage modifiées après la génération : le programme ne les suit pas tout seul.
+  const tripDates = datesBetween(trip?.start_date, trip?.end_date);
+  const missingDays = tripDates.filter((x) => !days.some((d) => d.day_date === x)).length;
+  const extraDays = tripDates.length ? days.filter((d) => !tripDates.includes(d.day_date)).length : 0;
+  const offDates = ready && selected === versions[0]?.id && days.length > 0 && missingDays + extraDays > 0;
   const other = cmpId ? cmp : null;
   const A = other ? flat(other.days, other.items) : [];
   const B = flat(days, items);
@@ -266,11 +287,11 @@ function Programme() {
 
   return (
     <>
-    <PageHero title="Programme" subtitle={current ? `Version ${current.version_no} · ${days.length} jour${days.length > 1 ? "s" : ""}` : "Votre voyage, jour après jour"} />
+    <PageHero title="Programme" subtitle={current ? `Version ${current.version_no} ${ready ? ` · ${days.length} jour${days.length > 1 ? "s" : ""}` : ""}` : "Votre voyage, jour après jour"} />
     <main className="scrapbook-page scrapbook-programme mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <Link href={`/trip/${id}`} className="mk-back">← Retour au voyage</Link>
       <section className="trip-panel space-y-3 p-4 sm:p-5">
-        <textarea value={constraints} maxLength={1500} onChange={(e) => setConstraints(e.target.value)} onBlur={saveConstraints} className={input}
+        <textarea value={constraints} aria-label="Contraintes pour l'IA" maxLength={1500} onChange={(e) => setConstraints(e.target.value)} onBlur={saveConstraints} className={input}
           placeholder="Contraintes pour l'IA (ex. : Tokyo du 3 au 7 puis Kyoto, rythme tranquille, pas de réveil avant 9 h)" />
         <button disabled={busy} className={button} onClick={() => generate(false)}>
           {busy ? "Un instant…" : versions.length > 0 ? "Actualiser le programme" : "Générer le programme"}
@@ -281,7 +302,14 @@ function Programme() {
             <button className="underline" onClick={() => { if (confirm("Repartir de zéro crée un programme entièrement nouveau (l'ancien reste dans les versions). Continuer ?")) generate(false, true); }}>Repartir de zéro</button>
           </p>
         )}
-        {note && <p className="text-sm">{note}</p>}
+        {note && <p role="status" className="text-sm">{note}</p>}
+        {offDates && (
+          <p className="text-sm text-red-800">
+            Le programme ne correspond plus aux dates du voyage
+            {" "}({[missingDays && `${missingDays} jour${missingDays > 1 ? "s" : ""} à remplir`, extraDays && `${extraDays} jour${extraDays > 1 ? "s" : ""} hors du voyage`].filter(Boolean).join(", ")}) :
+            {" "}ajuste-le avec « Modifier le programme », ou repars de zéro.
+          </p>
+        )}
         {geo.acts > geo.located && (
           <p className="text-sm text-red-800">
             {geo.acts - geo.located} envie(s) sans position : le regroupement par proximité sera moins précis.{" "}
@@ -291,11 +319,11 @@ function Programme() {
         {cached && (
           <p className="text-sm">
             Rien n&apos;a changé depuis la dernière génération : version existante affichée.{" "}
-            <button className="underline" onClick={() => generate(true)}>Régénérer quand même</button>
+            <button className="underline" onClick={() => generate(true, true)}>Régénérer quand même</button>
           </p>
         )}
       </section>
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+      <ErrorToast message={error} onClose={() => setError("")} />
       {versions.length > 0 && (
         <select value={selected ?? ""} onChange={(e) => { setSelected(e.target.value); setCached(false); setCmpId(""); setEditing(false); }} className={input} aria-label="Version">
           {versions.map((v) => (
@@ -308,7 +336,7 @@ function Programme() {
           <button disabled={busy} className="text-sm text-red-700 underline" onClick={deleteVersion}>Supprimer cette génération</button>
         </div>
       )}
-      {current && !editing && selected === versions[0]?.id && days.length > 0 && (
+      {current && ready && !editing && selected === versions[0]?.id && days.length > 0 && (
         <div className="flex justify-end">
           <button className={button} onClick={() => setEditing(true)}>Modifier le programme</button>
         </div>
@@ -320,13 +348,14 @@ function Programme() {
             {versions.filter((v) => v.id !== selected).map((v) => <option key={v.id} value={v.id}>Version {v.version_no}</option>)}
           </select>
           {selected !== versions[0].id && (
-            <button disabled={busy} className={button} onClick={restore}>Restaurer cette version</button>
+            <button disabled={busy || !ready} className={button} onClick={restore}>Restaurer cette version</button>
           )}
         </div>
       )}
       {current && (
         <>
-          {other && (
+          {!ready && <p role="status">Chargement de cette version…</p>}
+          {ready && other && (
             <section className="trip-card space-y-1 p-4 text-sm">
               <h2 className="font-medium">Changements par rapport à la version {versions.find((v) => v.id === cmpId)?.version_no}</h2>
               {added.map((x, n) => <p key={"a" + n}>Ajoutée : {x.title} ({x.where})</p>)}
@@ -352,6 +381,7 @@ function Programme() {
           </section>
           {editing && (
             <ProgramEditor tripId={id} days={days} items={items} summary={current.summary as Record<string, unknown>} latestVersionId={current.id}
+              tripStart={trip?.start_date} tripEnd={trip?.end_date}
               onCancel={() => setEditing(false)}
               onSaved={async (versionId) => {
                 await loadVersions();
@@ -361,7 +391,7 @@ function Programme() {
                 setNote("Programme modifié : nouvelle version « Modification manuelle » (l'ancienne reste dans l'historique).");
               }} />
           )}
-          {!editing && days.map((d, idx) => (
+          {!editing && ready && days.map((d, idx) => (
             <DayCard key={d.id} index={idx + 1} date={d.day_date} city={d.city} notes={d.notes}
               items={items.filter((i) => i.day_id === d.id)} prevCity={idx > 0 ? days[idx - 1].city : null}
               acts={acts} legs={legs} arrival={trip?.arrival_place} departure={trip?.departure_place}

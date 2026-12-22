@@ -7,6 +7,7 @@ import { supabase, ensureSession, friendlyError, input, button } from "@/lib/sup
 import { CATEGORIES, STATUSES, label } from "@/lib/activities";
 import { mapsSearchUrl } from "@/lib/maps";
 import { geocodeActivity, sleep } from "@/lib/geocode";
+import ErrorToast from "@/components/ErrorToast";
 import PageHero from "@/components/PageHero";
 import TripMap from "@/components/maps/TripMap";
 import type { MapMarker, MapPoint } from "@/components/maps/types";
@@ -36,6 +37,8 @@ function Carte() {
   const [day, setDay] = useState("");
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [locating, setLocating] = useState(false);
 
   const load = useCallback(async () => {
     const sb = supabase();
@@ -46,8 +49,10 @@ function Carte() {
       sb.from("locations").select("*").eq("trip_id", id),
       fetchLatestVersionContent<Day, Item>(sb, id, "id,day_date", "day_id,slot,activity_id"),
     ]);
-    const err = p.error ?? a.error ?? l.error;
-    if (err) setError(friendlyError(err.message));
+    const err = p.error ?? a.error ?? l.error ?? c.error;
+    // Une coupure passagère ne doit pas vider la carte : on garde ce qui est affiché.
+    if (err) return setLoadError(friendlyError(err.message));
+    setLoadError("");
     setPeople(p.data ?? []);
     setActs(a.data ?? []);
     setLocs(l.data ?? []);
@@ -84,7 +89,7 @@ function Carte() {
     };
   }, [id, load]);
 
-  useCacheSnapshot(`carte:${id}`, { people, acts, locs, days, items }, loaded && !error);
+  useCacheSnapshot(`carte:${id}`, { people, acts, locs, days, items }, loaded);
 
   const cities = [...new Set(acts.map((a) => a.city).filter(Boolean))] as string[];
   const shown = acts.filter((a) => (!f.category || a.category === f.category) && (!f.city || a.city === f.city) &&
@@ -115,6 +120,8 @@ function Carte() {
 
   // Nominatim : 1 requête par seconde au maximum, depuis le navigateur (en-tête Referer), résultats conservés en base (lib/geocode.ts).
   async function geocode() {
+    if (locating) return; // un second clic doublerait les requêtes vers Nominatim (limite : 1 par seconde)
+    setLocating(true);
     setError("");
     const failed: string[] = [];
     for (let n = 0; n < missing.length; n++) {
@@ -129,6 +136,7 @@ function Carte() {
       if (n < missing.length - 1) await sleep(1100);
     }
     setProgress(failed.length ? `Introuvables : ${failed.join(", ")}. Précise le lieu ou l'adresse dans l'envie.` : "Géolocalisation terminée.");
+    setLocating(false);
     load();
   }
 
@@ -147,7 +155,7 @@ function Carte() {
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {filters.map(([k, name, opts]) => (
           <select key={k} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={input} aria-label={name}>
-            <option value="">{name} : toutes</option>
+            <option value="">{name} : {k === "author" || k === "status" ? "tous" : "toutes"}</option>
             {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         ))}
@@ -161,8 +169,8 @@ function Carte() {
             </option>
           ))}
         </select>
-        {missing.length > 0 && <button className={button} onClick={geocode}>Géolocaliser {missing.length} envie(s)</button>}
-        <span className="text-sm">{progress}</span>
+        {missing.length > 0 && <button className={button} disabled={locating} onClick={geocode}>Géolocaliser {missing.length} envie(s)</button>}
+        <span className="text-sm" role="status">{progress}</span>
       </div>
       <TripMap markers={mapMarkers} line={dayLine}
         onMarkerMoved={(aid, lat, lon) => patch(aid, { lat, lon, source: "manual", status: "verified" })} />
@@ -191,7 +199,7 @@ function Carte() {
         })}
       </ul>
       {missing.length > 0 && <p className="text-sm">Position non disponible : {missing.map((a) => a.name).join(", ")}</p>}
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+      <ErrorToast message={error || loadError} onClose={() => { setError(""); setLoadError(""); }} onRetry={!error && loadError ? load : undefined} />
     </main>
     <PageFooterArt />
     </>

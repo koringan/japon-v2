@@ -1,6 +1,6 @@
 // Test de la fusion « actualiser le programme » : npm run test:merge
 import assert from "node:assert/strict";
-import { mergePlacements } from "../lib/server/merge.ts";
+import { fillDates, mergePlacements, mergeSameDates } from "../lib/server/merge.ts";
 
 const item = (activity_id, title, slot) => ({ slot, activity_id, title, duration_min: 60, duration_source: "user", budget_eur: null, notes: null });
 const base = [{ date: "2027-04-01", city: "Tokyo", notes: "arrivée", items: [item("a1", "Senso-ji", "matin"), item(null, "Déjeuner", "midi")] }];
@@ -34,4 +34,13 @@ r = mergePlacements(base, [{ activity_id: "b1", date: "2027-04-02", slot: "matin
 assert.equal(r.added, 1);
 r = mergePlacements(base, [{ activity_id: "b1", date: "2027-04-01", slot: "soir" }], todo, dates, 2);
 assert.equal(r.added, 0, "journée pleine : pas d'ajout");
-console.log("OK : fusion de l'actualisation (3 scénarios)");
+
+// 4. une date renvoyée deux fois est regroupée, sans modifier l'entrée
+const twice = [{ date: "2027-04-02", items: [1] }, { date: "2027-04-01", items: [2] }, { date: "2027-04-02", items: [3] }];
+assert.deepEqual(mergeSameDates(twice), [{ date: "2027-04-01", items: [2] }, { date: "2027-04-02", items: [1, 3] }]);
+assert.deepEqual(twice[0].items, [1]);
+
+// 5. une date oubliée devient une journée libre
+assert.deepEqual(fillDates([{ date: "2027-04-02", items: [1] }], dates, (date) => ({ date, items: [] })).map((d) => [d.date, d.items.length]),
+  [["2027-04-01", 0], ["2027-04-02", 1], ["2027-04-03", 0]]);
+console.log("OK : fusion du programme (5 scénarios)");

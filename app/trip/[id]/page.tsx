@@ -6,6 +6,8 @@ import { Sparkles, Star, CalendarDays, Users, ArrowRight, Heart, Plus, Send, Clo
 import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
+import CopyButton from "@/components/CopyButton";
+import ErrorToast from "@/components/ErrorToast";
 import Kirby from "@/components/Kirby";
 import KirbySushi from "@/components/KirbySushi";
 import { PlacePhoto } from "@/components/PlaceThumbnail";
@@ -41,6 +43,7 @@ function TripPage() {
   const [activities, setActivities] = useState<Activity[]>(seen?.activities ?? []);
   const [invites, setInvites] = useState<Invite[]>(seen?.invites ?? []);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [loaded, setLoaded] = useState(Boolean(seen));
   const [recovery, setRecovery] = useState("");
   const [manageOpen, setManageOpen] = useState(false);
@@ -60,8 +63,10 @@ function TripPage() {
       sb.from("itinerary_versions").select("version_no,created_at").eq("trip_id", id).order("version_no", { ascending: false }).limit(1).maybeSingle(),
       sb.from("votes").select("activity_id,priority").eq("trip_id", id),
     ]);
-    const err = t.error ?? p.error ?? i.error;
-    if (err) setError(friendlyError(err.message));
+    const err = t.error ?? p.error ?? i.error ?? a.error ?? l.error ?? v.error ?? vt.error;
+    // Une coupure passagère ne doit pas vider la page : on garde ce qui est affiché.
+    if (err) return setLoadError(friendlyError(err.message));
+    setLoadError("");
     setTrip(t.data);
     setPeople(p.data ?? []);
     setInvites(i.data ?? []);
@@ -106,7 +111,7 @@ function TripPage() {
     };
   }, [id, load]);
 
-  useCacheSnapshot(`accueil:${id}`, { trip, people, activities, invites, voteStats, stats } satisfies Snapshot, loaded && !error);
+  useCacheSnapshot(`accueil:${id}`, { trip, people, activities, invites, voteStats, stats } satisfies Snapshot, loaded);
 
   const isOwner = people.find((p) => p.user_id === me)?.role === "owner";
 
@@ -259,7 +264,7 @@ function TripPage() {
                 <li key={st.label} data-done={st.done}>
                   {st.done ? <Check size={20} aria-label="Fait" /> : <Circle size={20} aria-label="À faire" />}
                   {st.done || (st.manage && !isOwner) ? <span>{st.label}</span>
-                    : st.manage ? <button type="button" onClick={() => setManageOpen(true)}>{st.label}</button>
+                    : st.manage ? <button type="button" onClick={openManage}>{st.label}</button>
                     : <Link href={st.href!}>{st.label}</Link>}
                 </li>
               ))}
@@ -299,8 +304,8 @@ function TripPage() {
               <label className="min-w-0 text-stone-500">Départ<input name="start" type="date" required defaultValue={trip?.start_date ?? ""} className={input} /></label>
               <label className="min-w-0 text-stone-500">Retour<input name="end" type="date" required defaultValue={trip?.end_date ?? ""} className={input} /></label>
             </div>
-            <input name="arrival" maxLength={120} defaultValue={trip?.arrival_place ?? ""} placeholder="Arrivée (ex. Tokyo Narita)" className={input} />
-            <input name="departure" maxLength={120} defaultValue={trip?.departure_place ?? ""} placeholder="Départ (ex. Osaka Kansai)" className={input} />
+            <input name="arrival" maxLength={120} defaultValue={trip?.arrival_place ?? ""} aria-label="Point d'arrivée" placeholder="Arrivée (ex. Tokyo Narita)" className={input} />
+            <input name="departure" maxLength={120} defaultValue={trip?.departure_place ?? ""} aria-label="Point de départ" placeholder="Départ (ex. Osaka Kansai)" className={input} />
             <button className={button}>Enregistrer</button>
           </form>
         ) : (
@@ -319,10 +324,10 @@ function TripPage() {
         </section>
         {isOwner && <section className="space-y-2">
           <h2 className="font-medium">Invitations</h2>
-          {invites.map((v) => <div key={v.id} className="space-y-1 rounded border border-stone-300 p-3 text-sm"><code className="break-all">{link(v.token)}</code><div className="flex flex-wrap gap-3"><button className="underline" onClick={() => navigator.clipboard.writeText(link(v.token))}>Copier</button><button className="underline" onClick={() => revoke(v)}>Révoquer</button><span className="opacity-70">expire le {new Date(v.expires_at).toLocaleString("fr-FR")}</span></div></div>)}
+          {invites.map((v) => <div key={v.id} className="space-y-1 rounded border border-stone-300 p-3 text-sm"><code className="break-all">{link(v.token)}</code><div className="flex flex-wrap gap-3"><CopyButton text={link(v.token)} /><button className="underline" onClick={() => revoke(v)}>Révoquer</button><span className="opacity-70">expire le {new Date(v.expires_at).toLocaleString("fr-FR")}</span></div></div>)}
           <button className={button} onClick={invite}>Créer un lien (valable 72 h)</button>
         </section>}
-        <section className="space-y-2 text-sm"><h2 className="font-medium">Changer d&apos;appareil</h2><button className="underline" onClick={recoverLink}>Créer un lien de reconnexion (24 h, usage unique)</button>{recovery && <><code className="block break-all">{location.origin}/recover/{recovery}</code><p>Ouvre ce lien sur l&apos;autre appareil : ton identité y sera transférée et l&apos;appareil actuel la perdra.</p></>}</section>
+        <section className="space-y-2 text-sm"><h2 className="font-medium">Changer d&apos;appareil</h2><button className="underline" onClick={recoverLink}>Créer un lien de reconnexion (24 h, usage unique)</button>{recovery && <><code className="block break-all">{location.origin}/recover/{recovery}</code><CopyButton text={`${location.origin}/recover/${recovery}`} /><p>Ouvre ce lien sur l&apos;autre appareil : ton identité y sera transférée et l&apos;appareil actuel la perdra.</p></>}</section>
         <section className="space-y-2 text-sm">
           <h2 className="font-medium">{isOwner ? "Supprimer le voyage" : "Quitter le voyage"}</h2>
           {isOwner
@@ -331,7 +336,7 @@ function TripPage() {
         </section>
       </details>
       {notice && <p role="status" className="px-4 text-sm">{notice}</p>}
-      {error && <p role="alert" className="px-4 text-red-700">{error}</p>}
+      <ErrorToast message={error || loadError} onClose={() => { setError(""); setLoadError(""); }} onRetry={!error && loadError ? load : undefined} />
       </div>
     </main>
   );

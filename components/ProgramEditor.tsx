@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase, friendlyError, button } from "@/lib/supabase";
-import { saveManualItinerary, SLOT_ORDER, type EditDay, type EditItem } from "@/lib/itinerary";
+import { datesBetween, saveManualItinerary, SLOT_ORDER, type EditDay, type EditItem } from "@/lib/itinerary";
 
 const SLOTS: [string, string][] = [["matin", "Matin"], ["midi", "Midi"], ["apres_midi", "Après-midi"], ["soir", "Soirée"]];
 type SrcDay = { id: string; day_date: string; city: string | null; notes: string | null };
@@ -53,15 +53,19 @@ function AddRow({ unplaced, onAdd }: { unplaced: Act[]; onAdd: (item: Omit<EditI
 
 export default function ProgramEditor(props: {
   tripId: string; days: SrcDay[]; items: SrcItem[]; summary: Record<string, unknown>;
+  tripStart?: string | null; tripEnd?: string | null;
   latestVersionId: string; onSaved: (versionId: string) => void; onCancel: () => void;
 }) {
   const { tripId, summary, latestVersionId, onSaved, onCancel } = props;
-  const [draft, setDraft] = useState<EditDay[]>(() => props.days.map((d) => ({
+  const [tripDates] = useState(() => datesBetween(props.tripStart, props.tripEnd));
+  // Les dates du voyage absentes du programme (voyage rallongé) sont proposées comme journées libres, donc modifiables.
+  const [draft, setDraft] = useState<EditDay[]>(() => [...props.days.map((d) => ({
     id: d.id, date: d.day_date, city: d.city, notes: d.notes,
     items: props.items.filter((i) => i.day_id === d.id)
       .sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot))
       .map((i) => ({ key: i.id, activity_id: i.activity_id, slot: i.slot, title: i.title, duration_min: i.duration_min, duration_source: i.duration_source, budget_eur: i.budget_eur, notes: i.notes })),
-  })));
+  })), ...tripDates.filter((date) => !props.days.some((d) => d.day_date === date)).map((date) => ({ id: date, date, city: null, notes: null, items: [] }))]
+    .sort((a, b) => a.date.localeCompare(b.date)));
   const [acts, setActs] = useState<Act[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -97,7 +101,9 @@ export default function ProgramEditor(props: {
         setBusy(false);
         return;
       }
-      onSaved(await saveManualItinerary(tripId, draft, summary));
+      // Une journée vidée et hors des dates du voyage n'a plus lieu d'être.
+      const kept = draft.filter((d) => d.items.length > 0 || tripDates.length === 0 || tripDates.includes(d.date));
+      onSaved(await saveManualItinerary(tripId, kept, summary));
     } catch (e) {
       setError(friendlyError((e as Error).message));
       setBusy(false);

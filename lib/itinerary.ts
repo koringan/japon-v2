@@ -10,6 +10,13 @@ export function shiftIso(date: string, days: number) {
   return new Date(utc(date) + days * DAY).toISOString().slice(0, 10);
 }
 
+// Toutes les dates du voyage, bornes comprises (31 jours au plus, comme côté serveur).
+export function datesBetween(start?: string | null, end?: string | null) {
+  if (!start || !end) return [];
+  const n = daysBetween(start, end);
+  return n < 0 || n > 30 ? [] : Array.from({ length: n + 1 }, (_, i) => shiftIso(start, i));
+}
+
 // Enregistre le dernier programme avec tous ses jours décalés, comme NOUVELLE version (l'ancienne reste restaurable).
 // Renvoie l'identifiant de la version créée, ou null s'il n'y a pas encore de programme.
 export async function shiftLatestItinerary(tripId: string, deltaDays: number): Promise<string | null> {

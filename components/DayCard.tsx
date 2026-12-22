@@ -57,6 +57,7 @@ export default function DayCard(props: {
         </header>
         {notes && <p className="hand text-stone-700">{notes}</p>}
 
+        {seq.length === 0 && <p className="text-sm text-stone-700">Journée libre.</p>}
         <ol className="relative ml-2 space-y-1 border-l-2 border-dashed border-stone-300 pl-6">
           {seq.map((i, n) => {
             const a = i.activity_id ? acts[i.activity_id] : undefined;

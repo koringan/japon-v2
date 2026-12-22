@@ -25,6 +25,8 @@ export default function OsmMap({ markers, line, onMarkerMoved }: TripMapProps) {
     const markersOf = store.current;
     import("maplibre-gl").then((ml) => {
       if (gone || !div.current) return;
+      // Fichiers copiés par scripts/copy-maplibre-worker.mjs ; la version évite de servir un ancien worker gardé en cache.
+      ml.setWorkerUrl(`${location.origin}/maplibre/maplibre-gl-worker.mjs?v=${ml.getVersion()}`);
       map = new ml.Map({
         container: div.current, center: [138, 36], zoom: 4.5,
         style: {
