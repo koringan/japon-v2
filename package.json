@@ -12,6 +12,7 @@
     "test:smoke": "node --env-file=.env.local scripts/smoke-test.mjs",
     "test:merge": "node --experimental-strip-types --no-warnings scripts/test-merge.mjs",
     "test:today": "node --experimental-strip-types --no-warnings scripts/test-today.mjs",
+    "test:map": "node --experimental-strip-types --no-warnings scripts/test-map.mjs",
     "test:photos": "node --experimental-strip-types --no-warnings scripts/photos-check.mjs"
   },
   "dependencies": {

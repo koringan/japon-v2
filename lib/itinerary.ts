@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { fetchVersionContent } from "@/lib/versionContent";
 
 const DAY = 86_400_000;
 const utc = (iso: string) => Date.parse(iso + "T00:00:00Z");
@@ -102,4 +103,26 @@ export async function saveManualItinerary(tripId: string, days: EditDay[], oldSu
   });
   if (error) throw error;
   return data as string;
+}
+
+// Modifie la DERNIÈRE version, relue juste avant : ce qu'un autre participant vient d'enregistrer n'est pas perdu.
+// `change` reçoit les jours et renvoie les jours modifiés ; s'il renvoie null, rien n'est enregistré et le programme a changé entre-temps.
+export async function editLatestItinerary(tripId: string, change: (days: EditDay[]) => EditDay[] | null): Promise<string> {
+  const sb = supabase();
+  const ver = await sb.from("itinerary_versions").select("id,summary").eq("trip_id", tripId).order("version_no", { ascending: false }).limit(1).maybeSingle();
+  if (ver.error) throw ver.error;
+  if (!ver.data) throw new Error("Il n'y a pas encore de programme : génère-le d'abord.");
+  type Day = { id: string; day_date: string; city: string | null; notes: string | null };
+  type Item = Omit<EditItem, "key"> & { id: string; day_id: string };
+  const c = await fetchVersionContent<Day, Item>(sb, ver.data.id, "id,day_date,city,notes", "*");
+  if (c.error) throw c.error;
+  const days = change(c.days.map((d) => ({
+    id: d.id, date: d.day_date, city: d.city, notes: d.notes,
+    items: c.items.filter((i) => i.day_id === d.id).map((i) => ({
+      key: i.id, activity_id: i.activity_id, slot: i.slot, title: i.title, duration_min: i.duration_min,
+      duration_source: i.duration_source, budget_eur: i.budget_eur, notes: i.notes,
+    })),
+  })));
+  if (!days) throw new Error("Le programme vient d'être modifié par quelqu'un d'autre. Regarde la nouvelle version, puis recommence.");
+  return saveManualItinerary(tripId, days, (ver.data.summary ?? {}) as Summary);
 }

@@ -14,6 +14,8 @@ export type NearbyPlace = {
   reviews: number | null;
   price: string | null;
   distance_m: number;
+  lat: number;
+  lon: number;
   // Lien Google Maps exact (Google). Pour OpenStreetMap : null, le navigateur construit une recherche « nom, ville ».
   mapsUri: string | null;
   website: string | null;
