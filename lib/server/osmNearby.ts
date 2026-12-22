@@ -99,13 +99,13 @@ export function parseOverpass(elements: Element[], kind: NearbyKind, here: { lat
     rows.push({
       id: `osm:${el.type}/${el.id}`, name, altName: local !== name ? local : null, type: typeLabel(t),
       rating: null, reviews: null, price: null, distance_m: Math.round(haversine(here, { lat, lon })), mapsUri: null,
-      website: safeUrl(t.website ?? t["contact:website"]), score: kind === "sight" ? notability(t) : 0,
+      website: safeUrl(t.website ?? t["contact:website"]), score: kind === "sight" ? notability(t) : 0, lat, lon,
     });
   }
   rows.sort((a, b) => b.score - a.score || a.distance_m - b.distance_m);
   return rows.slice(0, RESULT_LIMIT).map((r) => ({
     id: r.id, name: r.name, altName: r.altName, type: r.type, rating: r.rating, reviews: r.reviews, price: r.price,
-    distance_m: r.distance_m, mapsUri: r.mapsUri, website: r.website,
+    distance_m: r.distance_m, lat: r.lat, lon: r.lon, mapsUri: r.mapsUri, website: r.website,
   }));
 }
 

@@ -134,7 +134,7 @@ export async function nearby(q: { lat: number; lon: number; radius: number; kind
       score,
       place: {
         id: p.id, name: p.displayName.text, altName: null, type: p.primaryTypeDisplayName?.text ?? null, rating: p.rating, reviews: p.userRatingCount,
-        price: p.priceLevel ? PRICE[p.priceLevel] ?? null : null, distance_m: Math.round(haversine(here, { lat, lon })),
+        price: p.priceLevel ? PRICE[p.priceLevel] ?? null : null, distance_m: Math.round(haversine(here, { lat, lon })), lat, lon,
         mapsUri: placeUrl(p.id, p.displayName.text), website: null,
       },
     });

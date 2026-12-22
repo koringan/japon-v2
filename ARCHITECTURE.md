@@ -82,5 +82,14 @@ Les images de Kirby sont **fournies** (`public/home/kirby-run.png`, `kirby-sit.p
 
 - `components/TodayCard.tsx` (accueil) : affiché entre les dates de départ et de retour si un programme existe, ou en aperçu avant le départ. Calculs purs dans `lib/today.ts` (`npm run test:today`), à l'heure de l'appareil. Les étapes cochées sont gardées dans `localStorage` (`jtp-fait:<voyage>`), donc propres à chaque appareil.
 - `components/DayStrip.tsx` (programme) : `position: sticky`. `body` doit rester en `overflow-x: clip` : avec `hidden`, plus rien ne colle. Ancres `#jour-AAAA-MM-JJ`, couleurs par ville dans `lib/cityColors.ts`.
-- Carte : `/carte?jour=AAAA-MM-JJ` ouvre une journée. `components/maps/pin.tsx` dessine les repères pour Google et MapLibre ; ils sont numérotés pour la journée choisie, les autres estompés.
+- Carte : `/carte?jour=AAAA-MM-JJ` ouvre une journée. Voir « Carte » ci-dessous.
 - Envies : cartes compactes, détails dans `components/WishDialog.tsx` (`<dialog>` natif).
+
+## Carte
+
+- Moteurs interchangeables (`components/maps/types.ts`) : Google si `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` existe, sinon MapLibre avec le fond OpenFreeMap (gratuit, sans clé, sans garantie de disponibilité), et les images d'OpenStreetMap si ce fond ne répond pas en 7 s.
+- Trajets : `/api/trips/[id]/travel` avec `shapes: true` renvoie le chemin à pied (OSRM de FOSSGIS, 1 requête par seconde au plus, moins de 3 km à vol d'oiseau). Copie dans `localStorage` (`lib/legStore.ts`). Au-delà, trait pointillé indicatif : le site ne calcule pas les transports.
+- Calculs purs dans `lib/mapPlan.ts` (`npm run test:map`) : meilleur ordre, envies oubliées, tracés.
+- Ajouter ou réordonner passe par `editLatestItinerary` : la dernière version est relue juste avant, puis une nouvelle est créée.
+- Les lieux « Autour » venant de Google ne sont jamais posés sur une carte non Google (conditions d'utilisation).
+- `Permissions-Policy` autorise `geolocation=(self)` pour « Autour de moi » ; la position ne quitte pas l'appareil.

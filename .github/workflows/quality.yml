@@ -19,4 +19,5 @@ jobs:
       - run: npm run lint
       - run: npm run test:merge
       - run: npm run test:today
+      - run: npm run test:map
       - run: npm run build
