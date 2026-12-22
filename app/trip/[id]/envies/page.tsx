@@ -4,7 +4,8 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
-import { CATEGORIES, PRIORITIES, STATUSES, label } from "@/lib/activities";
+import { CATEGORIES, PRIORITIES, PRIORITY_WEIGHT, STATUSES, label } from "@/lib/activities";
+import ErrorToast from "@/components/ErrorToast";
 import Kirby from "@/components/Kirby";
 import PlaceThumbnail from "@/components/PlaceThumbnail";
 import AssistantPanel from "@/components/AssistantPanel";
@@ -22,8 +23,8 @@ type Activity = {
 type Vote = { activity_id: string; participant_id: string; priority: string };
 type Comment = { id: string; activity_id: string; author_id: string; body: string; created_at: string };
 
-function ActivityForm(props: { tripId: string; initial?: Activity; draft?: Partial<Activity>; onDone: () => void; onError: (m: string) => void }) {
-  const { tripId, initial, draft, onDone, onError } = props;
+function ActivityForm(props: { tripId: string; initial?: Activity; draft?: Partial<Activity>; onDone: () => void; onCancel: () => void; onError: (m: string) => void }) {
+  const { tripId, initial, draft, onDone, onCancel, onError } = props;
   const src = initial ?? draft;
   const [busy, setBusy] = useState(false);
 
@@ -60,22 +61,22 @@ function ActivityForm(props: { tripId: string; initial?: Activity; draft?: Parti
 
   return (
     <form onSubmit={submit} className="japan-panel space-y-4 p-4 sm:p-6">
-      <input name="name" required maxLength={120} defaultValue={src?.name} placeholder="Nom de l'activité" className={input} />
-      <textarea name="description" defaultValue={src?.description ?? ""} placeholder="Description" className={input} />
+      <input name="name" required maxLength={120} defaultValue={src?.name} placeholder="Nom de l'activité" aria-label="Nom de l'activité" className={input} />
+      <textarea name="description" maxLength={2000} aria-label="Description" defaultValue={src?.description ?? ""} placeholder="Description" className={input} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <input name="city" defaultValue={src?.city ?? ""} placeholder="Ville" className={input} />
-        <select name="category" defaultValue={src?.category ?? "culture"} className={input}>
+        <input name="city" maxLength={80} aria-label="Ville" defaultValue={src?.city ?? ""} placeholder="Ville" className={input} />
+        <select name="category" aria-label="Catégorie" defaultValue={src?.category ?? "culture"} className={input}>
           {CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </div>
-      <input name="place" defaultValue={src?.place ?? ""} placeholder="Lieu ou adresse" className={input} />
+      <input name="place" maxLength={200} aria-label="Lieu ou adresse" defaultValue={src?.place ?? ""} placeholder="Lieu ou adresse" className={input} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <input name="duration" type="number" min={1} defaultValue={src?.duration_min ?? ""} placeholder="Durée (min)" className={input} />
-        <input name="budget" type="number" min={0} step="0.01" defaultValue={src?.budget_eur ?? ""} placeholder="Budget (€/pers.)" className={input} />
+        <input name="duration" aria-label="Durée en minutes" type="number" min={1} defaultValue={src?.duration_min ?? ""} placeholder="Durée (min)" className={input} />
+        <input name="budget" aria-label="Budget en euros par personne" type="number" min={0} max={99999} step="0.01" defaultValue={src?.budget_eur ?? ""} placeholder="Budget (€/pers.)" className={input} />
       </div>
-      <input name="url" type="url" defaultValue={src?.url ?? ""} placeholder="Lien internet (https://...)" className={input} />
+      <input name="url" aria-label="Lien internet" type="url" defaultValue={src?.url ?? ""} placeholder="Lien internet (https://...)" className={input} />
       {initial ? (
-        <select name="status" defaultValue={initial.status} className={input}>
+        <select name="status" aria-label="Statut" defaultValue={initial.status} className={input}>
           {STATUSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       ) : (
@@ -83,7 +84,10 @@ function ActivityForm(props: { tripId: string; initial?: Activity; draft?: Parti
           {PRIORITIES.map(([k, l]) => <option key={k} value={k}>Ma priorité : {l}</option>)}
         </select>
       )}
-      <button disabled={busy} className={button}>{initial ? "Enregistrer" : "Ajouter l'envie"}</button>
+      <div className="flex flex-wrap gap-3">
+        <button disabled={busy} className={button}>{initial ? "Enregistrer" : "Ajouter l'envie"}</button>
+        <button type="button" disabled={busy} onClick={onCancel} className="btn-ghost">Annuler</button>
+      </div>
     </form>
   );
 }
@@ -105,6 +109,8 @@ function Envies() {
   const [draftKey, setDraftKey] = useState(0);
   const [importNote, setImportNote] = useState("");
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [find, setFind] = useState({ text: "", category: "", sort: "recent" });
 
   const load = useCallback(async () => {
     const sb = supabase();
@@ -115,7 +121,9 @@ function Envies() {
       sb.from("comments").select("*").eq("trip_id", id).order("created_at"),
     ]);
     const err = p.error ?? a.error ?? v.error ?? c.error;
-    if (err) setError(friendlyError(err.message));
+    // Une coupure passagère ne doit pas vider la liste : on garde ce qui est affiché.
+    if (err) return setLoadError(friendlyError(err.message));
+    setLoadError("");
     setPeople(p.data ?? []);
     setActivities(a.data ?? []);
     setVotes(v.data ?? []);
@@ -137,7 +145,7 @@ function Envies() {
         setMe(s.user.id);
         load();
         channel = sb.channel(`envies-${id}`);
-        for (const table of ["activities", "votes", "comments"]) {
+        for (const table of ["participants", "activities", "votes", "comments"]) {
           channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${id}` }, reload);
         }
         channel.subscribe();
@@ -149,7 +157,7 @@ function Envies() {
     };
   }, [id, load]);
 
-  useCacheSnapshot(`envies:${id}`, { people, activities, votes, comments }, loaded && !error);
+  useCacheSnapshot(`envies:${id}`, { people, activities, votes, comments }, loaded);
 
   const mine = people.find((p) => p.user_id === me);
   const isOwner = mine?.role === "owner";
@@ -157,12 +165,14 @@ function Envies() {
 
   async function vote(activityId: string, priority: string) {
     if (!mine) return;
+    // Affiché tout de suite ; load() remet l'état réel, que l'enregistrement ait réussi ou non.
+    setVotes((cur) => [...cur.filter((v) => v.activity_id !== activityId || v.participant_id !== mine.id), { activity_id: activityId, participant_id: mine.id, priority }]);
     const { error } = await supabase().from("votes").upsert(
       { trip_id: id, activity_id: activityId, participant_id: mine.id, priority },
       { onConflict: "activity_id,participant_id" },
     );
     if (error) setError(friendlyError(error.message));
-    else load();
+    load();
   }
   async function comment(e: React.FormEvent<HTMLFormElement>, activityId: string) {
     e.preventDefault();
@@ -187,27 +197,54 @@ function Envies() {
     else load();
   }
 
+  // Recherche sans tenir compte des accents ni des majuscules (« senso » trouve « Sensō-ji »).
+  const plain = (v: string) => v.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const wanted = plain(find.text.trim());
+  const score = (aid: string) => votes.reduce((s, v) => (v.activity_id === aid ? s + (PRIORITY_WEIGHT[v.priority] ?? 0) : s), 0);
+  const voted = (aid: string) => votes.some((v) => v.activity_id === aid && v.participant_id === mine?.id);
+  const shown = activities.filter((a) => (!find.category || a.category === find.category)
+    && (!wanted || plain([a.name, a.city, a.place].filter(Boolean).join(" ")).includes(wanted))
+    && (find.sort !== "todo" || !voted(a.id)));
+  if (find.sort === "votes") shown.sort((a, b) => score(b.id) - score(a.id));
+
   return (
     <>
-    <PageHero title="Nos envies" subtitle={activities.length === 0 ? "Ajoutez la première idée du voyage !" : `${activities.length} idée${activities.length > 1 ? "s" : ""} à découvrir ensemble`} />
+    <PageHero title="Nos envies" subtitle={!loaded ? undefined : activities.length === 0 ? "Ajoutez la première idée du voyage !" : `${activities.length} idée${activities.length > 1 ? "s" : ""} à découvrir ensemble`} />
     <main className="scrapbook-page scrapbook-wishes mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <Link href={`/trip/${id}`} className="mk-back">← Retour au voyage</Link>
       <AssistantPanel tripId={id} onDraft={openDraft} onChanged={load} initialText={ask} />
       {importNote && <p className="text-sm">{importNote}</p>}
       {adding ? (
         <ActivityForm key={draftKey} tripId={id} draft={draft ?? undefined} onError={setError}
+          onCancel={() => { setAdding(false); setDraft(null); setImportNote(""); }}
           onDone={() => { setAdding(false); setDraft(null); setImportNote(""); load(); }} />
       ) : (
         <button className={button} onClick={() => setAdding(true)}>Ajouter une envie</button>
       )}
-      {activities.length === 0 && !adding && (
+      {!loaded && !loadError && <p role="status">Chargement des envies…</p>}
+      {loaded && activities.length === 0 && !adding && (
         <div className="flex items-center gap-4">
           <Kirby mood="sleepy" className="float w-20 shrink-0" />
           <p className="opacity-80">Aucune envie pour l&apos;instant. Ajoute la première, Kirby attend.</p>
         </div>
       )}
+      {activities.length > 3 && (
+        <div role="search" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <input type="search" value={find.text} onChange={(e) => setFind({ ...find, text: e.target.value })} placeholder="Chercher un lieu, une ville…" aria-label="Chercher une envie" className={input} />
+          <select value={find.category} onChange={(e) => setFind({ ...find, category: e.target.value })} aria-label="Filtrer par catégorie" className={input}>
+            <option value="">Toutes les catégories</option>
+            {CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+          <select value={find.sort} onChange={(e) => setFind({ ...find, sort: e.target.value })} aria-label="Trier les envies" className={input}>
+            <option value="recent">Plus récentes d&apos;abord</option>
+            <option value="votes">Préférées du groupe d&apos;abord</option>
+            <option value="todo">Sans mon vote</option>
+          </select>
+        </div>
+      )}
+      {activities.length > 3 && shown.length === 0 && <p role="status">Aucune envie ne correspond à ces critères.</p>}
       <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {activities.map((a) => {
+      {shown.map((a) => {
         const vs = votes.filter((v) => v.activity_id === a.id);
         const cs = comments.filter((c) => c.activity_id === a.id);
         const myVote = vs.find((v) => v.participant_id === mine?.id)?.priority;
@@ -215,7 +252,7 @@ function Envies() {
         return (
           <article key={a.id} className="group flex h-full flex-col space-y-3 rounded-2xl border border-stone-300/80 bg-white/80 p-4 shadow-sm hover:border-sakura-300 sm:p-5">
             {editing === a.id ? (
-              <ActivityForm tripId={id} initial={a} onError={setError} onDone={() => { setEditing(null); load(); }} />
+              <ActivityForm tripId={id} initial={a} onError={setError} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); load(); }} />
             ) : (
               <>
                 <div className="flex min-w-0 items-start gap-3">
@@ -265,7 +302,7 @@ function Envies() {
                       <p key={c.id}><strong>{person(c.author_id)?.display_name ?? "?"}</strong> : {c.body}</p>
                     ))}
                     <form onSubmit={(e) => comment(e, a.id)} className="flex flex-col gap-2 sm:flex-row">
-                      <input name="body" required maxLength={1000} placeholder="Ton commentaire" className={input} />
+                      <input name="body" required maxLength={1000} placeholder="Ton commentaire" aria-label="Ton commentaire" className={input} />
                       <button className={button}>Envoyer</button>
                     </form>
                   </div>
@@ -282,7 +319,7 @@ function Envies() {
         );
       })}
       </div>
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+      <ErrorToast message={error || loadError} onClose={() => { setError(""); setLoadError(""); }} onRetry={!error && loadError ? load : undefined} />
     </main>
     <PageFooterArt />
     </>

@@ -29,7 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         <div className="mt-20">
           <Waves back="fill-sakura-300/30" front="fill-stone-100" />
-          <footer className="bg-stone-100 px-6 pb-8 text-center text-sm text-stone-500">
+          <footer className="bg-stone-100 px-6 pb-8 text-center text-sm text-stone-700">
             <p>Les fonctions IA utilisent l’API Gemini de Google. Cartes et adresses : © OpenStreetMap contributors.</p>
           </footer>
         </div>

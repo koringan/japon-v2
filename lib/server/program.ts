@@ -1,4 +1,5 @@
 import { str, int } from "./context";
+import { mergeSameDates } from "./merge";
 
 export const SLOTS = ["matin", "midi", "apres_midi", "soir"];
 
@@ -20,11 +21,11 @@ export function tripDates(start: string | null, end: string | null) {
 
 // Valide une proposition de l'IA : dates du voyage, créneaux autorisés, activités connues uniquement.
 export function sanitizeDays(raw: RawDay[] | undefined, dates: string[], known: Map<string, Act>) {
-  return (raw ?? []).filter((d) => d.date && dates.includes(d.date)).map((d) => ({
+  return mergeSameDates((Array.isArray(raw) ? raw : []).filter((d) => d?.date && dates.includes(d.date)).map((d) => ({
     date: d.date as string,
     city: str(d.city, 80),
     notes: str(d.notes, 400),
-    items: (d.items ?? []).slice(0, 8).filter((i) => SLOTS.includes(i.slot as string) && str(i.title, 200)).map((i) => {
+    items: (Array.isArray(d.items) ? d.items : []).slice(0, 8).filter((i) => SLOTS.includes(i.slot as string) && str(i.title, 200)).map((i) => {
       const act = i.activity_id ? known.get(i.activity_id) : undefined;
       return {
         slot: i.slot as string, activity_id: act?.id ?? null, title: str(act?.name ?? i.title, 200) as string,
@@ -32,7 +33,7 @@ export function sanitizeDays(raw: RawDay[] | undefined, dates: string[], known: 
         budget_eur: act?.budget_eur ?? null, notes: str(i.notes, 300),
       };
     }),
-  }));
+  })));
 }
 
 type Day = ReturnType<typeof sanitizeDays>[number];

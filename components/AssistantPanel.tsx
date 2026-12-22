@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
+import { apiPost } from "@/lib/api";
 import { geocodeActivity } from "@/lib/geocode";
 import Image from "next/image";
 import Kirby from "@/components/Kirby";
@@ -17,18 +18,6 @@ type Proposal = {
   summary: string; days: unknown; removed: { name: string; status: string }[]; moved: { name: string }[]; versionSummary: unknown;
 };
 
-async function post(tripId: string, path: string, body: unknown) {
-  const { data } = await supabase().auth.getSession();
-  const res = await fetch(`/api/trips/${tripId}/${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}` },
-    body: JSON.stringify(body),
-  });
-  const out = await res.json();
-  if (!res.ok) throw new Error(out.error ?? "Erreur");
-  return out;
-}
-
 const queryOf = (s: Sug) => [s.place || s.name, s.city].filter(Boolean).join(", ");
 
 // Une seule zone de saisie : un lien seul pré-remplit une envie ; un texte va à l'IA, qui ajoute directement
@@ -42,6 +31,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
   const [suggestions, setSuggestions] = useState<Sug[]>([]);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [status, setStatus] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
@@ -81,7 +71,8 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
   async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const message = text.trim();
-    if (!message) return;
+    // La touche Entrée passe outre le bouton désactivé : sans ce test, un double envoi consommait deux requêtes du quota.
+    if (!message || busy) return;
     setBusy(true);
     setError("");
     setNote("");
@@ -91,11 +82,11 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
     try {
       if (/^https?:\/\/\S+$/i.test(message)) {
         setStatus("Lecture de la page…");
-        const out = await post(tripId, "import", { url: message });
+        const out = await apiPost<{ draft: Record<string, unknown>; note: string | null }>(tripId, "import", { url: message });
         onDraft(out.draft, out.note ? `Proposé par l'IA, à vérifier : ${out.note}` : "Proposé par l'IA à partir de la page : vérifie les champs avant d'ajouter.");
       } else {
         setStatus("L'IA réfléchit…");
-        const out = await post(tripId, "assistant", { message });
+        const out = await apiPost<{ reply: string; to_add?: Sug[]; suggestions?: Sug[]; proposal?: Proposal | null }>(tripId, "assistant", { message });
         setReply(out.reply);
         // Mode ASK : même les lieux explicitement demandés restent en attente de validation.
         const toAdd: Sug[] = out.to_add ?? [];
@@ -114,6 +105,9 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
 
   async function addSuggestion(i: number) {
     const s = suggestions[i];
+    if (adding) return; // un double clic ajoutait l'envie deux fois
+    setAdding(true);
+    setError("");
     try {
       const id = await insert(s, s.priority ?? "high");
       geocodeActivity(tripId, id, queryOf(s)).catch(() => false);
@@ -123,11 +117,13 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
     } catch (err) {
       setError(friendlyError((err as Error).message));
     }
+    setAdding(false);
   }
 
   async function apply() {
     if (!proposal) return;
     setBusy(true);
+    setError("");
     try {
       await applyProposal(proposal);
       setProposal(null);
@@ -143,7 +139,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
 
   return (
     <section className="scrapbook-assistant card space-y-3 border border-stone-300 p-4 sm:p-5">
-      <div className="mb-1 flex items-center gap-2">
+      <div className="keep-row mb-1 flex items-center gap-2">
         <Kirby outfit="assistant" className="w-12 shrink-0" />
         <div>
           <p className="font-serif font-semibold">Kirby, ton compagnon de voyage</p>
@@ -188,7 +184,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
         {busy && status && <p className="text-sm text-stone-500">{status}</p>}
       </form>
 
-      {reply && <p className="whitespace-pre-wrap rounded-md bg-stone-100 p-3 text-sm">{reply}</p>}
+      {reply && <p role="status" className="whitespace-pre-wrap rounded-md bg-stone-100 p-3 text-sm">{reply}</p>}
 
       {suggestions.map((s, i) => (
         <div key={i} className="japan-panel space-y-2 p-3 text-sm">
@@ -198,7 +194,7 @@ export default function AssistantPanel(props: { tripId: string; onDraft: (d: Rec
           </p>
           {s.description && <p>{s.description}</p>}
           <div className="flex gap-4 pt-1">
-            <button className="kirby-action" onClick={() => addSuggestion(i)}>
+            <button className="kirby-action" disabled={adding} onClick={() => addSuggestion(i)}>
               <Kirby outfit="add" className="w-8" /> Ajouter à nos envies
             </button>
             <button className="underline" onClick={() => onDraft(s, "Suggestion de l'IA : vérifie les champs avant d'ajouter.")}>Modifier avant d&apos;ajouter</button>

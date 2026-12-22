@@ -7,11 +7,13 @@ import { googlePhoto } from "@/lib/placePhotos";
 import { findPlaceImages, type PlaceImage } from "@/lib/placeImages";
 
 export default function PlaceThumbnail({
-  name, place, city, category, size = 76, tripId, activityId,
+  name, place, city, category, size = 76, tripId, activityId, fill = false,
 }: {
   name: string; place?: string | null; city?: string | null; category: string; size?: number;
   // Avec ces deux champs, la photo Google Maps de l'envie est cherchée en premier (si une clé Google est configurée).
   tripId?: string; activityId?: string;
+  // Remplit son cadre, sans lien (la vignette est déjà dans un lien) : le crédit s'affiche sur la photo.
+  fill?: boolean;
 }) {
   // Les résultats sont rangés avec la clé de recherche qui les a produits : quand le nom, le lieu ou la
   // ville changent, l'état devient « en chargement » par simple comparaison, sans setState dans l'effet.
@@ -63,6 +65,26 @@ export default function PlaceThumbnail({
   const image = images[imageIndex] ?? null;
   const hasImage = Boolean(image);
 
+  if (fill) {
+    return (
+      <div ref={box} className="relative h-full w-full bg-[#f8e9e9]">
+        {image ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={image.url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => imageFailed(image)} className="h-full w-full object-cover" />
+            <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1 text-[9px] leading-tight text-white" title={`Crédit : ${image.credit} · Licence : ${image.license}`}>
+              {image.kind === "area" ? "Quartier · " : image.kind === "city" ? "Ville · " : ""}© {image.credit}
+            </span>
+          </>
+        ) : loading ? (
+          <div className="h-full w-full animate-pulse bg-gradient-to-br from-[#f7dce3] via-[#fff5eb] to-[#e9e2f5]" />
+        ) : (
+          <div className="grid h-full w-full place-items-center"><CategoryBadge category={category} size={56} /></div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="shrink-0" style={{ width: size }}>
       <div ref={box} className="relative overflow-hidden rounded-xl border border-stone-200 bg-[#f8e9e9]" style={{ width: size, height: size }}>
@@ -82,13 +104,13 @@ export default function PlaceThumbnail({
             )}
           </a>
         ) : (
-          <div className="grid h-full w-full place-items-center" aria-label={loading ? `Recherche d'une photo de ${name}` : `Aucune photo fiable trouvée pour ${name}`}>
+          <div role="img" className="grid h-full w-full place-items-center" aria-label={loading ? `Recherche d'une photo de ${name}` : `Aucune photo fiable trouvée pour ${name}`}>
             {loading ? (
               <div className="h-full w-full animate-pulse bg-gradient-to-br from-[#f7dce3] via-[#fff5eb] to-[#e9e2f5]" />
             ) : (
               <div className="flex flex-col items-center gap-1">
                 <CategoryBadge category={category} size={Math.round(size * 0.56)} />
-                <span className="flex items-center gap-1 text-[9px] text-stone-500"><ImageOff size={10} />Photo indisponible</span>
+                {size >= 100 && <span className="flex items-center gap-1 text-[9px] text-stone-500"><ImageOff size={10} />Photo indisponible</span>}
               </div>
             )}
           </div>
@@ -114,5 +136,5 @@ export function PlacePhoto({ name, place, city, category, tripId, activityId }: 
   tripId?: string;
   activityId?: string;
 }) {
-  return <PlaceThumbnail name={name} place={place} city={city} category={category} size={180} tripId={tripId} activityId={activityId} />;
+  return <PlaceThumbnail name={name} place={place} city={city} category={category} fill tripId={tripId} activityId={activityId} />;
 }

@@ -4,3 +4,5 @@ out/
 *.tsbuildinfo
 .env*.local
 .vercel/
+# copié depuis node_modules avant chaque build
+public/maplibre/

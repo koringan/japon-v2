@@ -70,7 +70,8 @@ export function getAi(): AiProvider {
           if (error instanceof DOMException && error.name === "TimeoutError") {
             throw new AiError("timeout", "Gemini met trop de temps à répondre. Réessaie dans un instant ; tes envies sont conservées.");
           }
-          throw error;
+          console.error("Gemini injoignable :", error);
+          throw new AiError("unavailable", "Gemini est injoignable en ce moment. Réessaie dans une minute ; tes envies sont conservées.");
         }
         if (res.status === 400 && thinking) {
           // Réglage de réflexion non supporté par ce modèle : on refait la même tentative sans.
@@ -109,11 +110,13 @@ export function getAi(): AiProvider {
         console.error("Gemini returned no text:", candidate?.finishReason ?? "unknown");
         throw new AiError("invalid", "Gemini n'a pas renvoyé de programme exploitable. Réessaie.");
       }
+      let parsed: unknown = null;
       try {
-        return JSON.parse(text) as T;
-      } catch {
-        throw new AiError("invalid", "Réponse IA illisible, réessaie.");
-      }
+        parsed = JSON.parse(text);
+      } catch { /* traité juste après */ }
+      // « null », un nombre ou un tableau sont du JSON valide mais aucune route ne sait les lire.
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new AiError("invalid", "Réponse IA illisible, réessaie.");
+      return parsed as T;
     },
   };
 }

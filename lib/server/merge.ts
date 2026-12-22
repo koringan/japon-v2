@@ -33,3 +33,20 @@ export function mergePlacements(base: MDay[], placements: Placement[], todo: Tod
   }
   return { days, added, remaining: [...waiting.values()] };
 }
+
+// L'IA renvoie parfois deux fois la même date (ce qui afficherait deux « Jour » identiques) : on regroupe.
+export function mergeSameDates<D extends { date: string; items: unknown[] }>(days: D[]): D[] {
+  const byDate = new Map<string, D>();
+  for (const d of days) {
+    const cur = byDate.get(d.date);
+    if (cur) cur.items.push(...d.items);
+    else byDate.set(d.date, { ...d, items: [...d.items] });
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// Une date oubliée par l'IA devient une journée libre, pour que le programme couvre tout le voyage.
+export function fillDates<D extends { date: string }>(days: D[], dates: string[], empty: (date: string) => D): D[] {
+  const known = new Map(days.map((d) => [d.date, d] as const));
+  return dates.map((date) => known.get(date) ?? empty(date));
+}
