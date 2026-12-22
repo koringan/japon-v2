@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { GOOGLE_MAP_ID, loadGoogleMaps, onGoogleAuthFailure } from "@/lib/googleMaps";
+import { createPin, pinZ, type PinHandle } from "./pin";
 import { MAP_BOX, type MapMarker, type MapPoint, type TripMapProps } from "./types";
 
-type Entry = { marker: google.maps.marker.AdvancedMarkerElement; color: string; popup: string };
+type Entry = { marker: google.maps.marker.AdvancedMarkerElement; pin: PinHandle; popup: string };
 
 // La position d'un repère est un LatLng (lat() / lng()) ou un littéral ({lat, lng}) selon la façon dont elle a été fixée.
 function latLng(position: google.maps.marker.AdvancedMarkerElement["position"]) {
@@ -13,7 +14,8 @@ function latLng(position: google.maps.marker.AdvancedMarkerElement["position"]) 
 }
 
 // Retire un repère de la carte (hors du composant : la propriété `map` appartient à Google, pas à React).
-function detach(e: Entry) { e.marker.map = null; }
+function detach(e: Entry) { e.marker.map = null; e.pin.destroy(); }
+function redraw(e: Entry, p: MapMarker) { e.pin.draw(p); e.marker.zIndex = pinZ(p); }
 
 function fit(map: google.maps.Map, pts: MapPoint[], maxZoom: number) {
   const b = new google.maps.LatLngBounds();
@@ -76,20 +78,20 @@ export default function GoogleMap({ markers, line, onMarkerMoved, onUnavailable 
     const map = mapRef.current;
     if (!map) return;
     const list = JSON.parse(markersSig) as MapMarker[];
-    const { AdvancedMarkerElement, PinElement } = google.maps.marker;
+    const { AdvancedMarkerElement } = google.maps.marker;
     const live = new Set(list.map((p) => p.id));
     for (const [id, e] of store.current) {
       if (!live.has(id)) { detach(e); store.current.delete(id); }
     }
     for (const p of list) {
-      let e = store.current.get(p.id);
-      if (e && e.color !== p.color) { detach(e); store.current.delete(p.id); e = undefined; }
+      const e = store.current.get(p.id);
       if (!e) {
+        const pin = createPin(p);
         const marker = new AdvancedMarkerElement({
           map, position: { lat: p.lat, lng: p.lon }, title: p.popup, gmpDraggable: true, gmpClickable: true,
-          content: new PinElement({ background: p.color, borderColor: "rgba(0, 0, 0, 0.35)", glyphColor: "#ffffff" }),
+          content: pin.el, zIndex: pinZ(p),
         });
-        const entry: Entry = { marker, color: p.color, popup: p.popup };
+        const entry: Entry = { marker, pin, popup: p.popup };
         marker.addEventListener("gmp-click", () => {
           // Texte brut (pas de HTML) : les noms d'envies viennent des participants.
           const box = document.createElement("div");
@@ -105,6 +107,7 @@ export default function GoogleMap({ markers, line, onMarkerMoved, onUnavailable 
         });
         store.current.set(p.id, entry);
       } else {
+        redraw(e, p);
         e.popup = p.popup;
         e.marker.title = p.popup;
         const at = latLng(e.marker.position);

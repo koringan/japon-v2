@@ -2,9 +2,11 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Ban, Heart, Meh, MessageCircle, ThumbsUp, type LucideIcon } from "lucide-react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import { CATEGORIES, PRIORITIES, PRIORITY_WEIGHT, STATUSES, label } from "@/lib/activities";
+import WishDialog from "@/components/WishDialog";
 import ErrorToast from "@/components/ErrorToast";
 import Kirby from "@/components/Kirby";
 import PlaceThumbnail from "@/components/PlaceThumbnail";
@@ -92,6 +94,8 @@ function ActivityForm(props: { tripId: string; initial?: Activity; draft?: Parti
   );
 }
 
+const VOTE_ICONS: Record<string, LucideIcon> = { essential: Heart, high: ThumbsUp, optional: Meh, no: Ban };
+
 function Envies() {
   const { id } = useParams<{ id: string }>();
   const ask = useSearchParams().get("ask") ?? "";
@@ -104,7 +108,8 @@ function Envies() {
   const [loaded, setLoaded] = useState(Boolean(seen));
   const [me, setMe] = useState("");
   const [adding, setAdding] = useState(false);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Partial<Activity> | null>(null);
   const [draftKey, setDraftKey] = useState(0);
   const [importNote, setImportNote] = useState("");
@@ -207,6 +212,13 @@ function Envies() {
     && (find.sort !== "todo" || !voted(a.id)));
   if (find.sort === "votes") shown.sort((a, b) => score(b.id) - score(a.id));
 
+  const opened = activities.find((a) => a.id === open);
+  const openedVotes = votes.filter((v) => v.activity_id === open);
+  const openedComments = comments.filter((c) => c.activity_id === open);
+  function show(aid: string) { setEditing(false); setOpen(aid); }
+  // Répété dans la fiche quand elle est ouverte : une fenêtre modale recouvre tout le reste de la page.
+  const toast = <ErrorToast message={error || loadError} onClose={() => { setError(""); setLoadError(""); }} onRetry={!error && loadError ? load : undefined} />;
+
   return (
     <>
     <PageHero title="Nos envies" subtitle={!loaded ? undefined : activities.length === 0 ? "Ajoutez la première idée du voyage !" : `${activities.length} idée${activities.length > 1 ? "s" : ""} à découvrir ensemble`} />
@@ -246,80 +258,100 @@ function Envies() {
       <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {shown.map((a) => {
         const vs = votes.filter((v) => v.activity_id === a.id);
-        const cs = comments.filter((c) => c.activity_id === a.id);
+        const n = comments.filter((c) => c.activity_id === a.id).length;
         const myVote = vs.find((v) => v.participant_id === mine?.id)?.priority;
-        const author = person(a.author_id);
         return (
-          <article key={a.id} className="group flex h-full flex-col space-y-3 rounded-2xl border border-stone-300/80 bg-white/80 p-4 shadow-sm hover:border-sakura-300 sm:p-5">
-            {editing === a.id ? (
-              <ActivityForm tripId={id} initial={a} onError={setError} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); load(); }} />
-            ) : (
-              <>
-                <div className="flex min-w-0 items-start gap-3">
-                  <PlaceThumbnail name={a.name} place={a.place} city={a.city} category={a.category} size={104} tripId={id} activityId={a.id} />
-                  <div className="min-w-0 flex-1">
-                    <h2 className="break-words text-lg leading-snug">{a.name}</h2>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <span className="chip chip-pink">{label(CATEGORIES, a.category)}</span>
-                      {a.city && <span className="chip">{a.city}</span>}
-                      {a.duration_min && <span className="chip">{a.duration_min} min</span>}
-                      {a.budget_eur != null && <span className="chip">{a.budget_eur === 0 ? "Gratuit" : `${a.budget_eur} €/pers.`}</span>}
-                    </div>
-                  </div>
-                  {a.status !== "proposed" && <span className="stamp">{label(STATUSES, a.status)}</span>}
-                </div>
-                {a.place && <p className="text-sm">{a.place}</p>}
-                {a.description && <p className="text-sm">{a.description}</p>}
-                <p className="flex gap-4 text-sm">
-                  {a.url && /^https?:\/\//.test(a.url) && <a href={a.url} target="_blank" rel="noreferrer" className="underline">Lien</a>}
-                  <a href={mapsSearchUrl({ name: a.name, place: a.place, city: a.city })} target="_blank" rel="noopener noreferrer" className="underline">Google Maps</a>
-                </p>
-                <NearbyInline tripId={id} activity={{ id: a.id, name: a.name, place: a.place, city: a.city }} />
-                <p className="text-sm opacity-70">Proposée par {author?.display_name ?? "?"}</p>
-                <div className="mt-auto flex flex-wrap gap-2 border-t border-stone-200 pt-3">
-                  {PRIORITIES.map(([k, l]) => (
-                    <button key={k} onClick={() => vote(a.id, k)} aria-pressed={myVote === k}
-                      className={`rounded-full border px-3 py-1 text-sm font-medium ${myVote === k ? "border-red-800 bg-red-800 text-white" : "border-[#f3dad5] bg-white hover:bg-[#fff3f6]"}`}>
-                      {l}
+          <article key={a.id} className="wish-card">
+            <div className="wish-photo">
+              <PlaceThumbnail name={a.name} place={a.place} city={a.city} category={a.category} fill tripId={id} activityId={a.id} />
+              {a.status !== "proposed" && <span className="stamp">{label(STATUSES, a.status)}</span>}
+            </div>
+            <div className="wish-body">
+              <h2><button type="button" onClick={() => show(a.id)} aria-haspopup="dialog">{a.name}</button></h2>
+              <p className="wish-meta">{[a.city, label(CATEGORIES, a.category), a.budget_eur === 0 ? "Gratuit" : a.budget_eur != null && `${a.budget_eur} €`].filter(Boolean).join(" · ")}</p>
+              <div className="wish-votes" role="group" aria-label={`Ton vote pour ${a.name}`}>
+                {PRIORITIES.map(([k, l]) => {
+                  const Icon = VOTE_ICONS[k];
+                  return (
+                    <button key={k} type="button" title={l} aria-label={l} aria-pressed={myVote === k} onClick={() => vote(a.id, k)}>
+                      <Icon size={18} />
                     </button>
-                  ))}
-                </div>
-                <div className="flex flex-wrap gap-x-4 text-sm">
+                  );
+                })}
+                <span>{myVote ? label(PRIORITIES, myVote) : "À toi de voter"}</span>
+              </div>
+              <div className="wish-foot">
+                <span className="wish-voters">
                   {vs.map((v) => {
                     const p = person(v.participant_id);
-                    return (
-                      <span key={v.participant_id} className="flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full" style={{ background: p?.color }} />
-                        {p?.display_name} : {label(PRIORITIES, v.priority)}
-                      </span>
-                    );
+                    const text = `${p?.display_name ?? "?"} : ${label(PRIORITIES, v.priority)}`;
+                    return <span key={v.participant_id} role="img" aria-label={text} title={text} data-no={v.priority === "no"} style={{ background: p?.color }}>{(p?.display_name ?? "?").slice(0, 1).toUpperCase()}</span>;
                   })}
-                </div>
-                <details>
-                  <summary className="cursor-pointer text-sm">Commentaires ({cs.length})</summary>
-                  <div className="mt-2 space-y-2 text-sm">
-                    {cs.map((c) => (
-                      <p key={c.id}><strong>{person(c.author_id)?.display_name ?? "?"}</strong> : {c.body}</p>
-                    ))}
-                    <form onSubmit={(e) => comment(e, a.id)} className="flex flex-col gap-2 sm:flex-row">
-                      <input name="body" required maxLength={1000} placeholder="Ton commentaire" aria-label="Ton commentaire" className={input} />
-                      <button className={button}>Envoyer</button>
-                    </form>
-                  </div>
-                </details>
-                {(a.author_id === mine?.id || isOwner) && (
-                  <div className="flex gap-3 text-sm">
-                    <button className="underline" onClick={() => setEditing(a.id)}>Modifier</button>
-                    <button className="underline text-red-700" onClick={() => remove(a)}>Supprimer pour tout le monde</button>
-                  </div>
-                )}
-              </>
-            )}
+                </span>
+                {n > 0 && <span className="wish-comments"><MessageCircle size={15} aria-hidden />{n} commentaire{n > 1 ? "s" : ""}</span>}
+              </div>
+            </div>
           </article>
         );
       })}
       </div>
-      <ErrorToast message={error || loadError} onClose={() => { setError(""); setLoadError(""); }} onRetry={!error && loadError ? load : undefined} />
+      {opened && (
+        <WishDialog key={opened.id} label={opened.name} onClose={() => setOpen(null)}>
+          {toast}
+          {editing ? (
+            <ActivityForm tripId={id} initial={opened} onError={setError} onCancel={() => setEditing(false)} onDone={() => { setEditing(false); load(); }} />
+          ) : (
+            <>
+              <div className="wish-photo">
+                <PlaceThumbnail name={opened.name} place={opened.place} city={opened.city} category={opened.category} fill creditLink tripId={id} activityId={opened.id} />
+                {opened.status !== "proposed" && <span className="stamp">{label(STATUSES, opened.status)}</span>}
+              </div>
+              <h2>{opened.name}</h2>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="chip chip-pink">{label(CATEGORIES, opened.category)}</span>
+                {opened.city && <span className="chip">{opened.city}</span>}
+                {opened.duration_min && <span className="chip">{opened.duration_min} min</span>}
+                {opened.budget_eur != null && <span className="chip">{opened.budget_eur === 0 ? "Gratuit" : `${opened.budget_eur} €/pers.`}</span>}
+              </div>
+              {opened.place && <p className="text-sm">{opened.place}</p>}
+              {opened.description && <p>{opened.description}</p>}
+              <p className="flex gap-4 text-sm">
+                {opened.url && /^https?:\/\//.test(opened.url) && <a href={opened.url} target="_blank" rel="noreferrer" className="underline">Lien</a>}
+                <a href={mapsSearchUrl({ name: opened.name, place: opened.place, city: opened.city })} target="_blank" rel="noopener noreferrer" className="underline">Google Maps</a>
+              </p>
+              <NearbyInline tripId={id} activity={{ id: opened.id, name: opened.name, place: opened.place, city: opened.city }} />
+              <section className="space-y-2">
+                <h3>Votes</h3>
+                {openedVotes.length === 0 && <p className="text-sm">Personne n&apos;a encore voté.</p>}
+                {openedVotes.map((v) => {
+                  const p = person(v.participant_id);
+                  return (
+                    <p key={v.participant_id} className="flex items-center gap-2 text-sm">
+                      <span className="h-2 w-2 rounded-full" style={{ background: p?.color }} />{p?.display_name} : {label(PRIORITIES, v.priority)}
+                    </p>
+                  );
+                })}
+              </section>
+              <section className="space-y-2 text-sm">
+                <h3>Commentaires ({openedComments.length})</h3>
+                {openedComments.map((c) => <p key={c.id}><strong>{person(c.author_id)?.display_name ?? "?"}</strong> : {c.body}</p>)}
+                <form onSubmit={(e) => comment(e, opened.id)} className="flex flex-col gap-2">
+                  <input name="body" required maxLength={1000} placeholder="Ton commentaire" aria-label="Ton commentaire" className={input} />
+                  <button className={button}>Envoyer</button>
+                </form>
+              </section>
+              <p className="text-sm opacity-80">Proposée par {person(opened.author_id)?.display_name ?? "?"}</p>
+              {(opened.author_id === mine?.id || isOwner) && (
+                <div className="flex gap-3 text-sm">
+                  <button className="underline" onClick={() => setEditing(true)}>Modifier</button>
+                  <button className="underline text-red-700" onClick={() => remove(opened)}>Supprimer pour tout le monde</button>
+                </div>
+              )}
+            </>
+          )}
+        </WishDialog>
+      )}
+      {!opened && toast}
     </main>
     <PageFooterArt />
     </>

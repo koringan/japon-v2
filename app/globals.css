@@ -264,6 +264,8 @@ main > h1::after, .wave-title::after {
 
 /* Ajustements de fidélité à la maquette de référence : pleine largeur, illustration et proportions. */
 html, body { width:100%; max-width:100%; overflow-x:hidden; }
+/* « clip » et non « hidden » : sinon body devient une zone de défilement et aucun élément « sticky » ne tient. */
+body { overflow-x:clip; }
 .site-header { width:100%; min-height:98px; }
 .site-header-inner { width:100%; max-width:none; min-height:98px; padding:10px clamp(18px,2.4vw,38px); }
 .site-brand-torii { width:82px; height:66px; }
@@ -353,10 +355,6 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
    relançait une animation d'ombre et de position (repeinte à chaque image), d'où la saccade. Le changement est instantané. */
 .scrapbook-wishes article { overflow: hidden; }
 .scrapbook-wishes article:hover { box-shadow: 0 8px 18px -12px rgb(160 80 90 / .5); }
-.scrapbook-wishes article h2 { font-size: 1.2rem; }
-.scrapbook-wishes article .chip { border: 1px solid #f6e3df; }
-.scrapbook-wishes article details { border-radius: 12px; background: #fff3f6; padding: .65rem .8rem; }
-.scrapbook-wishes article details summary { color: #7b2742; font-weight: 600; }
 .scrapbook-wishes > button { border-radius: 999px; }
 .scrapbook-day-card { border: 1px solid var(--mk-line); border-radius: 22px; background: var(--mk-card); box-shadow: var(--mk-shadow); }
 .scrapbook-day-card > header { padding-bottom: .8rem; border-bottom: 2px dashed #f6dcd6; }
@@ -420,8 +418,6 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 @media (max-width: 639px) {
   .scrapbook-page { padding-inline:.85rem !important; }
   .scrapbook-page .flex.items-center.justify-between { align-items:flex-start; }
-  .scrapbook-wishes article { padding:.85rem; }
-  .scrapbook-wishes article > div:first-child { flex-wrap:wrap; }
   .scrapbook-programme .trip-panel { padding:.9rem; }
   .scrapbook-programme .scrapbook-day-card { padding:.9rem !important; }
   .scrapbook-map #map { min-height:320px; height:52svh; border-width:4px; }
@@ -782,5 +778,93 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 /* Titres restés dans l'ancienne police */
 .scrapbook-page h3, .dashboard-management h2 { font-family: "Zen Kurenaido", cursive; color: var(--mk-ink); }
 .scrapbook-page .keep-row { flex-wrap: nowrap; }
-/* L'en-tête fixe ne doit pas recouvrir le titre quand on arrive ici depuis « Premiers pas » */
-#gerer { scroll-margin-top: 7rem; }
+#gerer { scroll-margin-top: 1rem; }
+
+/* === Frise des jours (programme) === */
+.day-strip { position: sticky; top: 6px; z-index: 20; margin-inline: -.4rem; padding: .4rem; border: 1px solid var(--mk-line); border-radius: 20px; background: rgb(255 250 247 / .96); box-shadow: 0 10px 22px -14px rgb(160 80 90 / .5); }
+.day-strip-row { position: relative; display: flex; gap: .4rem; overflow-x: auto; padding: 3px; scrollbar-width: thin; scrollbar-color: #eccfcf transparent; }
+.day-strip a { display: grid; flex: 1 0 5.4rem; max-width: 9rem; gap: 1px; padding: .4rem .6rem; border-radius: 14px; text-align: center; font-size: .74rem; line-height: 1.25; overflow-wrap: normal; }
+.day-strip a strong { font-size: .95rem; white-space: nowrap; overflow-wrap: normal; }
+.day-strip a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-strip a[aria-current="true"] { box-shadow: 0 0 0 2px currentColor; }
+.day-strip a[data-today="true"] span:first-child { font-weight: 700; }
+.day-anchor { scroll-margin-top: 112px; }
+
+/* === Mode « Aujourd'hui » (accueil du voyage) === */
+.today { margin-bottom: 22px; border: 2px solid var(--mk-dash); color: var(--mk-text); }
+.today-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.today-head > div { flex: 1 1 14rem; }
+.today h2 { display: block; }
+.today h2::first-letter { text-transform: uppercase; }
+.today-kicker { color: #a32a4f; font-size: .9rem; font-weight: 700; }
+.today-city, .today-close { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .35rem .9rem; font-weight: 700; font-size: .9rem; }
+.today-close { border: 1.5px solid var(--mk-dash); background: #fff; color: var(--mk-soft-text); }
+.today-notes { margin-top: .5rem; }
+.today-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.4rem; margin-top: 1rem; }
+.today-next { display: flex; gap: 1.1rem; align-items: center; }
+.today-photo { flex: none; width: 42%; max-width: 250px; aspect-ratio: 1.25; overflow: hidden; border-radius: 16px; }
+.today-next-text { display: grid; gap: .35rem; }
+.today-next-text h3 { font-family: "Zen Kurenaido", cursive; font-size: clamp(1.4rem, 2vw, 1.9rem); line-height: 1.2; color: var(--mk-ink); }
+.today-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
+.today-steps { display: grid; align-content: center; gap: .3rem; }
+.today-steps li { display: grid; grid-template-columns: 2.75rem 5.4rem minmax(0, 1fr); align-items: center; border-radius: 12px; padding-right: .6rem; }
+.today-steps li[data-next="true"] { background: #ffeaf0; font-weight: 700; }
+.today-steps li[data-done="true"] > :last-child { color: #6a6f8c; text-decoration: line-through; }
+.today-steps button { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; color: #6a6f8c; }
+.today-steps li[data-done="true"] button { color: #267a4c; }
+.today-slot { font-size: .85rem; color: #5d6280; }
+.today-steps a { text-decoration: underline; text-underline-offset: 3px; }
+.today-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; margin-top: 1rem; padding-top: .8rem; border-top: 2px dashed #f6dcd6; font-size: .95rem; }
+.today-foot p:last-child { display: flex; flex-wrap: wrap; gap: 1.2rem; }
+.today-foot a { color: var(--mk-soft-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* === Repères de la carte === */
+.trip-pin { position: relative; width: 36px; height: 46px; cursor: pointer; filter: drop-shadow(0 3px 3px rgb(40 20 40 / .35)); }
+.trip-pin svg { display: block; max-width: none; }
+.trip-pin > b, .trip-pin > strong { position: absolute; left: 6px; top: 6px; display: grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; }
+.trip-pin > strong { color: #fff; font-weight: 700; line-height: 1; }
+.trip-pin > i { position: absolute; right: -7px; top: -5px; display: grid; width: 20px; height: 20px; place-items: center; border: 2px solid #fff; border-radius: 50%; }
+.trip-pin[data-faded="true"] { opacity: .4; }
+.step-no { display: inline-grid; min-width: 1.6rem; height: 1.6rem; margin-right: .5rem; padding-inline: .35rem; place-items: center; border-radius: 999px; background: #b91c1c; color: #fff; font-size: .85rem; font-weight: 700; }
+
+/* === Envies : cartes compactes et fiche détaillée === */
+.wish-card { display: flex; flex-direction: column; }
+.wish-photo { position: relative; aspect-ratio: 1.6; overflow: hidden; }
+.wish-photo .stamp { position: absolute; top: .7rem; right: .7rem; background: rgb(255 255 255 / .92); }
+.wish-body { display: flex; flex: 1; flex-direction: column; gap: .5rem; padding: .9rem 1rem 1rem; }
+.wish-card h2 { font-size: 1.3rem; line-height: 1.2; }
+.wish-card h2 button { text-align: left; }
+.wish-card h2 button::after { position: absolute; inset: 0; content: ""; }
+.wish-card h2 button:focus-visible { outline: none; }
+.wish-card:has(h2 button:focus-visible) { outline: 3px solid #c4345f; outline-offset: 2px; }
+.wish-meta { color: #5d6280; font-size: .9rem; }
+.wish-votes { position: relative; z-index: 1; display: flex; align-items: center; gap: .35rem; margin-top: auto; padding-top: .3rem; }
+.wish-votes button { display: grid; flex: none; width: 2.6rem; height: 2.6rem; place-items: center; border: 1px solid var(--mk-line); border-radius: 50%; background: #fff; color: #7b2742; }
+.wish-votes button:hover { background: #fff0f4; }
+.wish-votes button[aria-pressed="true"] { border-color: #c4345f; background: #c4345f; color: #fff; }
+.wish-votes > span { margin-left: .3rem; font-size: .85rem; font-weight: 600; line-height: 1.2; }
+.wish-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 1.7rem; }
+.wish-voters { display: flex; gap: .25rem; }
+.wish-voters > span { display: grid; width: 1.6rem; height: 1.6rem; place-items: center; border-radius: 50%; color: #fff; font-size: .75rem; font-weight: 700; }
+.wish-voters > span[data-no="true"] { opacity: .45; }
+.wish-comments { display: inline-flex; align-items: center; gap: .3rem; color: #5d6280; font-size: .85rem; }
+.wish-dialog { width: min(100% - 1.5rem, 40rem); max-width: none; max-height: calc(100dvh - 2rem); margin: auto; overflow: auto; border: 0; border-radius: 22px; background: var(--mk-card); color: var(--mk-text); overscroll-behavior: contain; }
+.wish-dialog::backdrop { background: rgb(38 26 48 / .55); }
+.wish-sheet { position: relative; display: grid; gap: .9rem; padding: 1.2rem; }
+.wish-sheet > .wish-photo { border-radius: 16px; }
+.wish-sheet .wish-photo .stamp { right: auto; left: .7rem; }
+.wish-sheet > h2 { font-size: 1.7rem; line-height: 1.2; }
+.wish-sheet details { border-radius: 12px; background: #fff3f6; padding: .65rem .8rem; }
+.wish-sheet details summary { color: #7b2742; font-weight: 600; }
+.wish-close { position: sticky; top: .6rem; z-index: 3; display: grid; justify-self: end; width: 2.75rem; height: 2.75rem; margin-bottom: -3.65rem; margin-right: .5rem; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 4px 12px -4px rgb(40 20 40 / .5); }
+html.dialog-open { overflow: hidden; }
+
+@media (max-width: 760px) {
+  .today-body { grid-template-columns: minmax(0, 1fr); }
+  .today-next { align-items: flex-start; }
+}
+@media (max-width: 639px) {
+  .day-strip a { flex-basis: 4.9rem; }
+  .today .mk-pink-btn { padding: 12px 20px; }
+  .wish-sheet { padding: .9rem; }
+}

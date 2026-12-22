@@ -7,13 +7,15 @@ import { googlePhoto } from "@/lib/placePhotos";
 import { findPlaceImages, type PlaceImage } from "@/lib/placeImages";
 
 export default function PlaceThumbnail({
-  name, place, city, category, size = 76, tripId, activityId, fill = false,
+  name, place, city, category, size = 76, tripId, activityId, fill = false, creditLink = false,
 }: {
   name: string; place?: string | null; city?: string | null; category: string; size?: number;
   // Avec ces deux champs, la photo Google Maps de l'envie est cherchée en premier (si une clé Google est configurée).
   tripId?: string; activityId?: string;
   // Remplit son cadre, sans lien (la vignette est déjà dans un lien) : le crédit s'affiche sur la photo.
   fill?: boolean;
+  // Avec `fill` : le crédit devient un lien vers la source (impossible quand la vignette est déjà dans un lien ou un bouton).
+  creditLink?: boolean;
 }) {
   // Les résultats sont rangés avec la clé de recherche qui les a produits : quand le nom, le lieu ou la
   // ville changent, l'état devient « en chargement » par simple comparaison, sans setState dans l'effet.
@@ -72,8 +74,9 @@ export default function PlaceThumbnail({
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={image.url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => imageFailed(image)} className="h-full w-full object-cover" />
-            <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1 text-[9px] leading-tight text-white" title={`Crédit : ${image.credit} · Licence : ${image.license}`}>
-              {image.kind === "area" ? "Quartier · " : image.kind === "city" ? "Ville · " : ""}© {image.credit}
+            <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1.5 py-px text-[9px] leading-tight text-white" title={`Crédit : ${image.credit} · Licence : ${image.license}`}>
+              {image.kind === "area" ? "Quartier · " : image.kind === "city" ? "Ville · " : ""}© {creditLink
+                ? <a href={image.page} target="_blank" rel="noopener noreferrer" className="underline">{image.credit} · {image.license}</a> : image.credit}
             </span>
           </>
         ) : loading ? (

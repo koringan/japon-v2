@@ -10,10 +10,12 @@ import CopyButton from "@/components/CopyButton";
 import ErrorToast from "@/components/ErrorToast";
 import Kirby from "@/components/Kirby";
 import KirbySushi from "@/components/KirbySushi";
+import TodayCard from "@/components/TodayCard";
 import { PlacePhoto } from "@/components/PlaceThumbnail";
 import { photoFor, dateRange } from "@/lib/photos";
 import { PRIORITY_WEIGHT } from "@/lib/activities";
 import { countdownLabel } from "@/lib/dates";
+import { isoToday } from "@/lib/today";
 import { cacheGet, cacheDrop, useCacheSnapshot } from "@/lib/pageCache";
 import { daysBetween, shiftLatestItinerary } from "@/lib/itinerary";
 
@@ -27,6 +29,7 @@ type Activity = { id: string; name: string; description: string | null; city: st
 type Snapshot = {
   trip: Trip | null; people: Person[]; activities: Activity[]; invites: Invite[];
   voteStats: Record<string, { count: number; score: number }>;
+  manual: Record<string, { lat: number; lon: number }>;
   stats: { acts: number; located: number; cities: string[]; version: null | { version_no: number; created_at: string } };
 };
 
@@ -46,6 +49,8 @@ function TripPage() {
   const [loadError, setLoadError] = useState("");
   const [loaded, setLoaded] = useState(Boolean(seen));
   const [recovery, setRecovery] = useState("");
+  const [manual, setManual] = useState<Snapshot["manual"]>(seen?.manual ?? {});
+  const [preview, setPreview] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [stats, setStats] = useState(seen?.stats ?? { acts: 0, located: 0, cities: [] as string[], version: null as null | { version_no: number; created_at: string } });
@@ -59,7 +64,7 @@ function TripPage() {
       sb.from("invitations").select("id,token,expires_at").eq("trip_id", id)
         .is("revoked_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }),
       sb.from("activities").select("id,name,description,city,place,category,duration_min,budget_eur").eq("trip_id", id).order("created_at", { ascending: false }),
-      sb.from("locations").select("activity_id").eq("trip_id", id),
+      sb.from("locations").select("activity_id,lat,lon,source").eq("trip_id", id),
       sb.from("itinerary_versions").select("version_no,created_at").eq("trip_id", id).order("version_no", { ascending: false }).limit(1).maybeSingle(),
       sb.from("votes").select("activity_id,priority").eq("trip_id", id),
     ]);
@@ -79,6 +84,7 @@ function TripPage() {
       stats2[x.activity_id] = cur;
     }
     setVoteStats(stats2);
+    setManual(Object.fromEntries((l.data ?? []).filter((x) => x.source === "manual").map((x) => [x.activity_id, { lat: x.lat, lon: x.lon }])));
     setStats({
       acts: a.data?.length ?? 0, located: l.data?.length ?? 0, version: v.data,
       cities: [...new Set((a.data ?? []).map((x) => x.city).filter(Boolean))] as string[],
@@ -111,7 +117,7 @@ function TripPage() {
     };
   }, [id, load]);
 
-  useCacheSnapshot(`accueil:${id}`, { trip, people, activities, invites, voteStats, stats } satisfies Snapshot, loaded);
+  useCacheSnapshot(`accueil:${id}`, { trip, people, activities, invites, voteStats, manual, stats } satisfies Snapshot, loaded);
 
   const isOwner = people.find((p) => p.user_id === me)?.role === "owner";
 
@@ -192,6 +198,9 @@ function TripPage() {
   const todo = steps.filter((s) => !s.done);
   const pct = Math.round((100 * (steps.length - todo.length)) / steps.length);
   const countdown = countdownLabel(trip?.start_date, trip?.end_date);
+  const today = isoToday(new Date());
+  const ongoing = !!trip?.start_date && today >= trip.start_date && today <= (trip.end_date ?? trip.start_date);
+  const upcoming = !!trip?.start_date && today < trip.start_date;
   const top = [...activities].sort((x, y) => (voteStats[y.id]?.score ?? 0) - (voteStats[x.id]?.score ?? 0)).slice(0, 3);
   if (loaded && !trip && !error) {
     return (
@@ -214,6 +223,9 @@ function TripPage() {
       </section>
 
       <div className="mk-wrap">
+        {stats.version && (ongoing || (preview && upcoming)) && (
+          <TodayCard tripId={id} version={stats.version.version_no} acts={activities} manual={manual} preview={!ongoing} onClosePreview={() => setPreview(false)} />
+        )}
         <section className="mk-grid">
           <article className="mk-card">
             <h2><Sparkles size={30} className="text-[#ffb21f]" fill="#ffb21f" /> Mon voyage</h2>
@@ -222,7 +234,7 @@ function TripPage() {
               <div className="mk-trip-info">
                 {trip?.name && <p className="mk-trip-name">{trip.name}</p>}
                 <p><CalendarDays size={24} />{dateRange(trip?.start_date, trip?.end_date)}{isOwner && <button type="button" className="mk-edit-link" onClick={openManage}>Modifier</button>}</p>
-                {countdown && <p><Clock size={24} />{countdown}</p>}
+                {countdown && <p><Clock size={24} />{countdown}{upcoming && stats.version && !preview && <button type="button" className="mk-edit-link" onClick={() => { setPreview(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Aperçu du jour J</button>}</p>}
                 <p><Users size={24} />{people.length} voyageur{people.length > 1 ? "s" : ""}</p>
                 <Link href={`/trip/${id}/programme`} className="mk-pink-btn">Voir mon programme <ArrowRight size={20} /></Link>
               </div>

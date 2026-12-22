@@ -12,6 +12,10 @@ export function placeQuery(p: Place) {
 export const mapsSearchUrl = (p: Place) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(placeQuery(p))}`;
 
+// Sans origine, Google Maps part de la position du téléphone.
+export const mapsGoUrl = (to: string) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(to)}&travelmode=transit`;
+
 export const mapsTransitUrl = (from: string, to: string) =>
   `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(from)}&destination=${encodeURIComponent(to)}&travelmode=transit`;
 

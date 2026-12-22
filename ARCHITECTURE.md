@@ -77,3 +77,10 @@ Les images de Kirby sont **fournies** (`public/home/kirby-run.png`, `kirby-sit.p
 ## Worker de la carte OpenStreetMap
 
 `scripts/copy-maplibre-worker.mjs` (lancé par `predev` et `prebuild`) copie le worker de MapLibre dans `public/maplibre/` (non versionné) et `OsmMap.tsx` lui donne cette adresse. Turbopack ne la retrouve pas tout seul : sans cela, les repères s'affichent mais pas le tracé du trajet du jour. Lancer `next build` directement, sans `npm run build`, saute cette copie.
+
+## Mode « Aujourd'hui », frise des jours, repères et fiches
+
+- `components/TodayCard.tsx` (accueil) : affiché entre les dates de départ et de retour si un programme existe, ou en aperçu avant le départ. Calculs purs dans `lib/today.ts` (`npm run test:today`), à l'heure de l'appareil. Les étapes cochées sont gardées dans `localStorage` (`jtp-fait:<voyage>`), donc propres à chaque appareil.
+- `components/DayStrip.tsx` (programme) : `position: sticky`. `body` doit rester en `overflow-x: clip` : avec `hidden`, plus rien ne colle. Ancres `#jour-AAAA-MM-JJ`, couleurs par ville dans `lib/cityColors.ts`.
+- Carte : `/carte?jour=AAAA-MM-JJ` ouvre une journée. `components/maps/pin.tsx` dessine les repères pour Google et MapLibre ; ils sont numérotés pour la journée choisie, les autres estompés.
+- Envies : cartes compactes, détails dans `components/WishDialog.tsx` (`<dialog>` natif).
