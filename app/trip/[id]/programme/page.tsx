@@ -5,6 +5,8 @@ import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
 import ErrorToast from "@/components/ErrorToast";
+import DayStrip, { dayAnchor } from "@/components/DayStrip";
+import { cityColors } from "@/lib/cityColors";
 import DayCard from "@/components/DayCard";
 import ProgramEditor from "@/components/ProgramEditor";
 import PageHero from "@/components/PageHero";
@@ -274,6 +276,18 @@ function Programme() {
   const missingDays = tripDates.filter((x) => !days.some((d) => d.day_date === x)).length;
   const extraDays = tripDates.length ? days.filter((d) => !tripDates.includes(d.day_date)).length : 0;
   const offDates = ready && selected === versions[0]?.id && days.length > 0 && missingDays + extraDays > 0;
+  const colorOf = cityColors(days.map((d) => d.city));
+  const showDays = Boolean(current) && ready && !editing;
+  // Lien direct vers une journée (#jour-AAAA-MM-JJ) : les journées arrivent après la page, le navigateur ne peut pas y aller seul.
+  const jumped = useRef("");
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (!showDays || !hash.startsWith("jour-") || jumped.current === hash) return;
+    const el = document.getElementById(hash);
+    if (!el) return;
+    jumped.current = hash;
+    el.scrollIntoView();
+  });
   const other = cmpId ? cmp : null;
   const A = other ? flat(other.days, other.items) : [];
   const B = flat(days, items);
@@ -290,6 +304,7 @@ function Programme() {
     <PageHero title="Programme" subtitle={current ? `Version ${current.version_no} ${ready ? ` · ${days.length} jour${days.length > 1 ? "s" : ""}` : ""}` : "Votre voyage, jour après jour"} />
     <main className="scrapbook-page scrapbook-programme mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <Link href={`/trip/${id}`} className="mk-back">← Retour au voyage</Link>
+      {showDays && days.length > 1 && <DayStrip days={days} />}
       <section className="trip-panel space-y-3 p-4 sm:p-5">
         <textarea value={constraints} aria-label="Contraintes pour l'IA" maxLength={1500} onChange={(e) => setConstraints(e.target.value)} onBlur={saveConstraints} className={input}
           placeholder="Contraintes pour l'IA (ex. : Tokyo du 3 au 7 puis Kyoto, rythme tranquille, pas de réveil avant 9 h)" />
@@ -392,10 +407,12 @@ function Programme() {
               }} />
           )}
           {!editing && ready && days.map((d, idx) => (
-            <DayCard key={d.id} index={idx + 1} date={d.day_date} city={d.city} notes={d.notes}
+            <div key={d.id} id={dayAnchor(d.day_date)} className="day-anchor">
+            <DayCard index={idx + 1} date={d.day_date} city={d.city} notes={d.notes}
               items={items.filter((i) => i.day_id === d.id)} prevCity={idx > 0 ? days[idx - 1].city : null}
               acts={acts} legs={legs} arrival={trip?.arrival_place} departure={trip?.departure_place}
-              isFirst={idx === 0} isLast={idx === days.length - 1} tripId={id} />
+              isFirst={idx === 0} isLast={idx === days.length - 1} tripId={id} cityColor={colorOf(d.city)} />
+            </div>
           ))}
           <p className="text-sm opacity-70">
             Les trajets à pied (moins de 3 km) sont calculés avec OpenStreetMap quand les deux lieux sont géolocalisés. Les liens « Itinéraire en transports » ouvrent Google Maps, qui calcule métro et train pour l&apos;heure du clic : le site ne les calcule pas lui-même. Horaires d&apos;ouverture : voir la carte. Les durées « estimé » viennent de l&apos;IA.

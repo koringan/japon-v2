@@ -44,7 +44,7 @@ function SiteHeaderFallback() {
 
 export default function SiteHeader() {
   return (
-    <header className="site-header sticky top-0 z-30 border-b border-[#f0d7d2]">
+    <header className="site-header relative z-30 border-b border-[#f0d7d2]">
       <Suspense fallback={<SiteHeaderFallback />}>
         <SiteHeaderContent />
       </Suspense>

@@ -1,6 +1,6 @@
 "use client";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, ensureSession, friendlyError, input, button } from "@/lib/supabase";
@@ -34,7 +34,10 @@ function Carte() {
   const [days, setDays] = useState<Day[]>(seen?.days ?? []);
   const [items, setItems] = useState<Item[]>(seen?.items ?? []);
   const [f, setF] = useState({ category: "", city: "", author: "", status: "" });
-  const [day, setDay] = useState("");
+  // Jour demandé par un lien (?jour=AAAA-MM-JJ), jusqu'à ce qu'on en choisisse un autre dans la liste.
+  const jour = useSearchParams().get("jour") ?? "";
+  const [picked, setPicked] = useState<{ jour: string; day: string } | null>(null);
+  const day = picked?.jour === jour ? picked.day : days.find((d) => d.day_date === jour)?.id ?? "";
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -92,10 +95,17 @@ function Carte() {
   useCacheSnapshot(`carte:${id}`, { people, acts, locs, days, items }, loaded);
 
   const cities = [...new Set(acts.map((a) => a.city).filter(Boolean))] as string[];
-  const shown = acts.filter((a) => (!f.category || a.category === f.category) && (!f.city || a.city === f.city) &&
-    (!f.author || a.author_id === f.author) && (!f.status || a.status === f.status));
+  // Étapes de la journée choisie, dans l'ordre : c'est leur rang qui numérote les repères.
+  const stops = items.filter((i) => i.day_id === day && i.activity_id)
+    .sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot)).map((i) => i.activity_id as string);
+  const stepOf = (aid: string) => stops.flatMap((x, n) => (x === aid ? [n + 1] : [])).join("·") || undefined;
+  // Les étapes du jour restent visibles même si un filtre les écarterait.
+  const shown = acts.filter((a) => stops.includes(a.id) || ((!f.category || a.category === f.category) && (!f.city || a.city === f.city) &&
+    (!f.author || a.author_id === f.author) && (!f.status || a.status === f.status)));
   const locOf = (aid: string) => locs.find((l) => l.activity_id === aid);
   const placed = shown.filter((a) => locOf(a.id));
+  // Avec une journée choisie, la liste sous la carte ne montre que ses étapes, dans l'ordre.
+  const listed = day ? [...new Set(stops)].map((x) => acts.find((a) => a.id === x)).filter((a): a is Activity => !!a) : placed;
   const missing = acts.filter((a) => !locOf(a.id));
 
   async function patch(aid: string, values: Record<string, unknown>) {
@@ -109,12 +119,11 @@ function Carte() {
     return {
       id: a.id, lat: l.lat, lon: l.lon,
       color: people.find((p) => p.id === a.author_id)?.color ?? "#555555",
+      category: a.category, step: stepOf(a.id), faded: Boolean(day) && !stops.includes(a.id),
       popup: `${a.name} · ${label(CATEGORIES, a.category)} · position ${l.status === "verified" ? "vérifiée" : "estimée"}`,
     };
   });
-  const dayLine: MapPoint[] = items.filter((i) => i.day_id === day && i.activity_id)
-    .sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot))
-    .map((i) => locs.find((l) => l.activity_id === i.activity_id))
+  const dayLine: MapPoint[] = stops.map(locOf)
     .filter((l): l is Loc => !!l)
     .map((l) => ({ lat: l.lat, lon: l.lon }));
 
@@ -161,7 +170,7 @@ function Carte() {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <select value={day} onChange={(e) => setDay(e.target.value)} className={input + " sm:w-auto"} aria-label="Trajet du jour">
+        <select value={day} onChange={(e) => setPicked({ jour, day: e.target.value })} className={input + " sm:w-auto"} aria-label="Trajet du jour">
           <option value="">Trajet du jour : aucun</option>
           {days.map((d) => (
             <option key={d.id} value={d.id}>
@@ -175,25 +184,27 @@ function Carte() {
       <TripMap markers={mapMarkers} line={dayLine}
         onMarkerMoved={(aid, lat, lon) => patch(aid, { lat, lon, source: "manual", status: "verified" })} />
       <p className="text-xs opacity-70">
-        Les repères ont la couleur de leur auteur ; glisse un repère pour corriger sa position. La ligne d&apos;un jour relie les étapes dans l&apos;ordre,
-        en ligne droite : ce n&apos;est pas un itinéraire.
+        Les repères ont la couleur de leur auteur et l&apos;icône de leur catégorie ; glisse un repère pour corriger sa position. Pour un jour choisi,
+        les étapes sont numérotées dans l&apos;ordre et reliées en ligne droite : ce n&apos;est pas un itinéraire.
       </p>
       <ul className="space-y-2">
-        {placed.map((a) => {
-          const l = locOf(a.id)!;
+        {listed.map((a) => {
+          const l = locOf(a.id);
+          const step = stepOf(a.id);
           return (
             <li key={a.id} className="space-y-1 text-sm">
-              <p className="font-medium">{a.name}</p>
-              {l.label && <p className="opacity-70">{l.label}</p>}
+              <p className="font-medium">{step && <span className="step-no">{step}</span>}{a.name}</p>
+              {!l && <p>Pas encore de position : utilise « Géolocaliser ».</p>}
+              {l?.label && <p className="opacity-70">{l.label}</p>}
               <p>
-                <a href={mapsSearchUrl({ name: a.name, place: a.place, city: a.city, manual: l.source === "manual" ? { lat: l.lat, lon: l.lon } : undefined })}
+                <a href={mapsSearchUrl({ name: a.name, place: a.place, city: a.city, manual: l?.source === "manual" ? { lat: l.lat, lon: l.lon } : undefined })}
                   target="_blank" rel="noopener noreferrer" className="underline">Ouvrir dans Google Maps</a>
               </p>
-              <p>
+              {l && <p>
                 Position {l.status === "verified" ? "vérifiée" : "estimée (à confirmer)"}
                 {l.status !== "verified" && <button className="ml-2 underline" onClick={() => patch(a.id, { status: "verified" })}>Confirmer</button>}
-              </p>
-              {l.opening_hours && <p>Horaires (OpenStreetMap, non vérifiés) : {l.opening_hours}</p>}
+              </p>}
+              {l?.opening_hours && <p>Horaires (OpenStreetMap, non vérifiés) : {l.opening_hours}</p>}
             </li>
           );
         })}

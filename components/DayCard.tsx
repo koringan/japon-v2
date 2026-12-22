@@ -21,7 +21,7 @@ const EXT = { target: "_blank", rel: "noopener noreferrer" } as const;
 export default function DayCard(props: {
   index: number; date: string; city: string | null; notes: string | null; items: Item[]; prevCity: string | null;
   acts: Record<string, ActInfo>; legs: Record<string, Leg>; arrival?: string | null; departure?: string | null;
-  isFirst: boolean; isLast: boolean; tripId?: string;
+  isFirst: boolean; isLast: boolean; tripId?: string; cityColor?: { bg: string; fg: string };
 }) {
   const { index, date, city, notes, prevCity, acts, legs, arrival, departure, isFirst, isLast } = props;
   const seq = [...props.items].sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot));
@@ -53,7 +53,7 @@ export default function DayCard(props: {
             <p className="hand text-lg leading-none text-red-800">Jour {index}</p>
             <h2 className="mt-1 text-2xl first-letter:uppercase">{dateLabel}</h2>
           </div>
-          {city && <span className="chip chip-pink"><MapPin size={14} />{city}</span>}
+          {city && <span className="chip" style={{ background: props.cityColor?.bg, color: props.cityColor?.fg }}><MapPin size={14} />{city}</span>}
         </header>
         {notes && <p className="hand text-stone-700">{notes}</p>}
 

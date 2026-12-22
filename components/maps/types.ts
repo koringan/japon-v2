@@ -1,5 +1,11 @@
 // Contrat commun aux deux cartes (Google et OpenStreetMap) : la page ne dépend d'aucune des deux bibliothèques.
-export type MapMarker = { id: string; lat: number; lon: number; color: string; popup: string };
+export type MapMarker = { id: string; lat: number; lon: number; color: string; popup: string;
+  category: string;
+  // Rang dans la journée choisie (« 2 », ou « 1·4 » si on y revient) ; absent hors de cette journée.
+  step?: string;
+  // Repère d'un autre jour : estompé.
+  faded?: boolean;
+};
 export type MapPoint = { lat: number; lon: number };
 export type TripMapProps = {
   markers: MapMarker[];

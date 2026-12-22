@@ -18,4 +18,5 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm run test:merge
+      - run: npm run test:today
       - run: npm run build
